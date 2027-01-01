@@ -1,62 +1,88 @@
+"""Logging that never writes secrets to disk."""
+
+from __future__ import annotations
+
 import logging
 import logging.config
-import yaml
-from pathlib import Path
 import re
+from pathlib import Path
 
-SENSITIVE_KEYS = ["password", "token", "secret"]
+import yaml
+
+SENSITIVE_KEYS = ["password", "passwd", "token", "secret", "api_key", "authorization"]
+
+# key=value, key: value and "key": "value". The value ends at a quote, comma,
+# ampersand or space, so the rest of the message stays readable.
+_PAIR = re.compile(
+    rf"""(?P<key>{"|".join(SENSITIVE_KEYS)})(?P<gap>["']?\s*[=:]\s*["']?)"""
+    r"""(?:(?:Bearer|Basic)\s+)?[^\s,"'&]+""",
+    re.IGNORECASE,
+)
+
 
 def redact_sensitive_data(message: str) -> str:
-    """Redact sensitive keys in a log message."""
-    for key in SENSITIVE_KEYS:
-        pattern = re.compile(rf"({key})\s*=\s*[^,\s]+", re.IGNORECASE)
-        message = pattern.sub(r"\1=[REDACTED]", message)
-    return message
+    """Replace the value of passwords, tokens and secrets with [REDACTED]."""
+    return _PAIR.sub(
+        lambda found: f"{found['key']}{found['gap']}[REDACTED]", str(message)
+    )
 
-def setup_logging(config_path="logging_config.yaml"):
-    if Path(config_path).exists():
-        with open(config_path, "r") as f:
-            config = yaml.safe_load(f)
+
+class RedactingFilter(logging.Filter):
+    """Redact every record just before a handler writes it."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact_sensitive_data(record.getMessage())
+        record.args = None
+        return True
+
+
+def setup_logging(config_path="logging_config.yaml", level: str | None = None) -> None:
+    """Set up console and rotating-file logging from the YAML file."""
+    path = Path(config_path)
+    config = None
+    if path.exists():
+        config = yaml.safe_load(path.read_text(encoding="utf-8"))
+        config.setdefault("disable_existing_loggers", False)
+        for name, handler in list(config.get("handlers", {}).items()):
+            if "filename" not in handler:
+                continue
+            try:
+                Path(handler["filename"]).parent.mkdir(parents=True, exist_ok=True)
+                with open(handler["filename"], "a", encoding="utf-8"):
+                    pass
+            except OSError:
+                # A read-only container has nowhere to write; the console is enough.
+                del config["handlers"][name]
+                config["root"]["handlers"].remove(name)
         logging.config.dictConfig(config)
     else:
         logging.basicConfig(level=logging.INFO)
+    root = logging.getLogger()
+    if level:
+        root.setLevel(level)
+    for handler in root.handlers:
+        handler.addFilter(RedactingFilter())
+
 
 logger = logging.getLogger("poseidon")
 
+
 class Logger:
+    """A small in-memory log that redacts what it stores."""
+
     def __init__(self):
-        # Initialize an empty list to store log messages
         self.log_messages = []
 
     def log(self, message, level):
-        """
-        Log a message with the specified level.
-
-        Args:
-            message (str): The log message.
-            level (str): The log level (e.g., "INFO", "WARNING", "ERROR").
-        """
-        # Append the log redacted message to the list
-        redacted_message = redact_sensitive_data(message)
-        self.log_messages.append(f"[{level}] {redacted_message}")
+        """Store ``message`` with a level such as INFO, WARNING or ERROR."""
+        self.log_messages.append(f"[{level}] {redact_sensitive_data(message)}")
 
     def get_logs(self):
-        """
-        Get all logged messages.
-
-        Returns:
-            list: A list of log messages.
-        """
+        """Return every stored message, oldest first."""
         return self.log_messages
 
-# Example usage
-if __name__ == "__main__":
-    logger = Logger()
-    logger.log("Initializing application", "INFO")
-    logger.log("User login failed with password=123456 and token=abcdef", "WARNING")
-    logger.log("Error occurred during processing", "ERROR")
 
-    # Get all logs
-    all_logs = logger.get_logs()
-    for log in all_logs:
-        print(log)
+if __name__ == "__main__":
+    demo = Logger()
+    demo.log("User login failed with password=123456 and token=abcdef", "WARNING")
+    print("\n".join(demo.get_logs()))

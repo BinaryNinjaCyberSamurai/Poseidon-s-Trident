@@ -1,0 +1,169 @@
+# Detection rules for Poseidon's Trident.
+#
+# Every event has a source (http, auth, network, host or log), usually an
+# address, some text, and fields such as outcome, user or dst_port.
+#
+# A rule fires when all of these that it has are true:
+#   sources    the event came from one of these
+#   match      the event's fields have these values
+#   pattern    the event's text matches this regular expression
+#   threshold  it happened `count` times within `seconds` from one address.
+#              With `distinct`, only different values of that field count.
+#   after      the same address already set off another rule within `seconds`
+#
+# technique is the MITRE ATT&CK technique, so findings line up with other tools.
+
+watch:
+  # Log files to follow while Trident runs, for example:
+  # - /var/log/auth.log
+  # - /var/log/nginx/access.log
+
+rules:
+  # Attacks against web applications
+  - id: TRD-1001
+    name: SQL injection attempt
+    severity: high
+    sources: [http, log]
+    technique: T1190
+    pattern: >-
+      (?i)\bunion[\s/*+]{1,20}(?:all[\s/*+]{1,20})?select\b
+      |['"]\s{0,5}\b(?:or|and)\b\s{1,5}['"]?\w{1,20}['"]?\s{0,5}=\s{0,5}['"]?\w
+      |;\s{0,5}(?:drop|truncate)\s{1,5}table\b
+      |\b(?:sleep|pg_sleep|benchmark)\s{0,3}\(\s{0,3}\d
+      |\binformation_schema\.
+    advice: >-
+      Check whether the page that was requested builds SQL from user input, and
+      switch it to parameterised queries.
+
+  - id: TRD-1002
+    name: Path traversal attempt
+    severity: high
+    sources: [http, log]
+    technique: T1190
+    pattern: (?i)(?:\.\.[/\\]){2}|/etc/(?:passwd|shadow)\b|\bwin\.ini\b
+    advice: >-
+      Make sure the application never opens a file path taken from a request.
+
+  - id: TRD-1003
+    name: Cross-site scripting attempt
+    severity: medium
+    sources: [http, log]
+    technique: T1189
+    pattern: (?i)<\s{0,3}script\b|\bjavascript:|<[a-z]{1,12}[^>]{0,80}\son[a-z]{3,16}\s{0,3}=
+    advice: >-
+      Escape everything users send before it is shown on a page, and add a
+      Content-Security-Policy header.
+
+  - id: TRD-1004
+    name: Log4Shell attempt
+    severity: critical
+    sources: [http, log]
+    technique: T1190
+    # The second part catches names that are spelled with nested lookups.
+    pattern: >-
+      (?i)\$\{\s{0,3}jndi\s{0,3}:
+      |\$\{[^${}]{0,20}\$\{(?:lower|upper|env|sys|java|ctx|main|date|[^${}]{0,20}:-)
+    advice: >-
+      Find every Java service behind this address and confirm it runs Log4j
+      2.17.1 or newer.
+
+  - id: TRD-1005
+    name: Command injection attempt
+    severity: high
+    sources: [http, log]
+    technique: T1059
+    pattern: (?i)(?:;|\|\|?|&&|`|\$\()\s{0,5}(?:cat|wget|curl|nc|bash|sh|powershell|whoami|id|uname)\b(?:\s|\)|`|$)
+    advice: >-
+      Make sure the application never passes request data to a shell.
+
+  - id: TRD-1006
+    name: Attack tool detected
+    severity: medium
+    sources: [http, log]
+    technique: T1595.002
+    pattern: (?i)\b(?:sqlmap|nikto|masscan|zgrab|dirbuster|gobuster|feroxbuster|wpscan|nuclei|acunetix|nessus|hydra)\b|nmap scripting engine
+    advice: >-
+      If nobody on your team is testing this system, block the address.
+
+  - id: TRD-1007
+    name: Search for exposed files
+    severity: low
+    sources: [http, log]
+    technique: T1595.003
+    pattern: (?i)/(?:\.env|\.git/|\.aws/|\.ssh/|wp-login\.php|wp-admin|phpmyadmin|actuator/env|server-status)(?:\b|$)
+    advice: >-
+      Confirm that none of these files can be downloaded from your server.
+
+  # Sign-ins
+  - id: TRD-2001
+    name: Password guessing
+    severity: high
+    sources: [auth, log]
+    technique: T1110.001
+    match: {outcome: failure}
+    threshold: {count: 5, seconds: 120}
+    advice: >-
+      Turn on two-factor authentication for the accounts that were tried.
+
+  - id: TRD-2002
+    name: Password spraying
+    severity: high
+    sources: [auth, log]
+    technique: T1110.003
+    match: {outcome: failure}
+    threshold: {count: 5, seconds: 600, distinct: user}
+    advice: >-
+      One address is trying many accounts. Check all of them for weak or reused
+      passwords.
+
+  - id: TRD-2003
+    name: Signed in after password guessing
+    severity: critical
+    sources: [auth, log]
+    technique: T1078
+    match: {outcome: success}
+    after: {rule: TRD-2001, seconds: 1800}
+    advice: >-
+      Treat this account as taken over. Reset its password, sign it out
+      everywhere and review what it did.
+
+  # Network
+  - id: TRD-3001
+    name: Port scan
+    severity: medium
+    sources: [network]
+    technique: T1046
+    match: {kind: connection_attempt}
+    threshold: {count: 20, seconds: 60, distinct: dst_port}
+    advice: >-
+      Close ports you don't need, and block the address if you don't know it.
+
+  - id: TRD-3002
+    name: Connection flood
+    severity: high
+    sources: [network]
+    technique: T1498
+    match: {kind: connection_attempt}
+    threshold: {count: 500, seconds: 10}
+    advice: >-
+      Limit the rate of new connections at your firewall or hosting provider.
+
+  # This machine
+  - id: TRD-4001
+    name: Contact with a known-bad address
+    severity: high
+    sources: [host, network]
+    technique: T1071
+    match: {known_bad: true}
+    advice: >-
+      Find the program that owns this connection and check whether it should be
+      running.
+
+  - id: TRD-4002
+    name: New service open to the network
+    severity: low
+    sources: [host]
+    match: {kind: new_listener, exposed: true}
+    advice: >-
+      If you didn't start this service, find out what did. If you did, limit who
+      can reach it.

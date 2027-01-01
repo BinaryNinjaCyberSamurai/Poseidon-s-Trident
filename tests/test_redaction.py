@@ -1,5 +1,5 @@
-import pytest
 from logger import Logger
+
 
 def test_redaction():
     log = Logger()

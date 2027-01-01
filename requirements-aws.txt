@@ -1,0 +1,2 @@
+# Only for copying events to AWS CloudWatch.
+boto3==1.45.11

@@ -1,0 +1,3 @@
+# Only for keeping the data in PostgreSQL or MySQL instead of SQLite.
+psycopg[binary]==3.3.11
+PyMySQL==1.2.4
