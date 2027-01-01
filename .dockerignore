@@ -1,7 +1,18 @@
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.pytest_cache/
-*.git
-*.DS_Store
+# Only what the image needs goes in.
+*
+!*.py
+!ids_config.yaml
+!logging_config.yaml
+!requirements.txt
+!requirements-aws.txt
+!requirements-databases.txt
+!samples/
+!frontend/
+frontend/node_modules/
+frontend/build/
+frontend/build-demo/
+start.py
+UI.py
+client.py
+guardduty_handler.py
+lambda_function.py

@@ -71,7 +71,7 @@ def create_certificate(folder: Path) -> tuple[Path, Path]:
 
 def main() -> int:
     """Start Trident with HTTPS."""
-    read_command_line(
+    options = read_command_line(
         "Serve the dashboard and the API over HTTPS, on port 5443 unless PORT says "
         "otherwise. Without a certificate in TLS_CERT and TLS_KEY it makes one."
     )
@@ -84,7 +84,7 @@ def main() -> int:
             cert, key = create_certificate(settings.data_dir)
             settings.tls_cert, settings.tls_key = str(cert), str(key)
             print(f"Using the certificate {cert}")
-        return run(settings)
+        return run(settings, options.open)
     except (ConfigError, RuleError) as error:
         print(f"Trident can't start: {error}", file=sys.stderr)
         return 2

@@ -9,6 +9,8 @@ import argparse
 import logging
 import signal
 import sys
+import threading
+import webbrowser
 from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
@@ -126,7 +128,7 @@ def add_pages(app: Flask, engine: Trident) -> None:
         return Response("There is no page here.", 404, mimetype="text/plain")
 
 
-def run(settings: Settings) -> int:
+def run(settings: Settings, open_browser: bool = False) -> int:
     """Serve the dashboard and the API until someone stops it."""
     from cheroot import wsgi
     from cheroot.ssl.builtin import BuiltinSSLAdapter
@@ -159,10 +161,13 @@ def run(settings: Settings) -> int:
     address = settings.public_url or f"{scheme}://localhost:{settings.port}"
     print("\nPoseidon's Trident is running.")
     if engine.accounts.setup_code:
+        address = f"{address}/#setup={engine.accounts.setup_code}"
         print("Create your admin account here (the link works once):")
-        print(f"\n    {address}/#setup={engine.accounts.setup_code}\n", flush=True)
+        print(f"\n    {address}\n", flush=True)
     else:
         print(f"Open {address}\n", flush=True)
+    if open_browser:
+        threading.Thread(target=webbrowser.open, args=[address], daemon=True).start()
     engine.start()
     try:
         server.serve()
@@ -174,22 +179,26 @@ def run(settings: Settings) -> int:
     return 0
 
 
-def read_command_line(description: str) -> None:
-    """Answer --help, and refuse options that would silently do nothing."""
-    argparse.ArgumentParser(
+def read_command_line(description: str) -> argparse.Namespace:
+    """Read the options. Settings don't belong here but in .env."""
+    parser = argparse.ArgumentParser(
         description=description,
         epilog="The settings come from the environment or a file named .env. "
         ".env.example explains all of them.",
-    ).parse_args()
+    )
+    parser.add_argument(
+        "--open", action="store_true", help="open the dashboard in your browser"
+    )
+    return parser.parse_args()
 
 
 def main() -> int:
     """Start Trident with the settings from the environment."""
-    read_command_line("Serve the dashboard and the API.")
+    options = read_command_line("Serve the dashboard and the API.")
     # Docker and system services stop programs with SIGTERM.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
-        return run(Settings.from_env())
+        return run(Settings.from_env(), options.open)
     except (ConfigError, RuleError) as error:
         print(f"Trident can't start: {error}", file=sys.stderr)
         return 2

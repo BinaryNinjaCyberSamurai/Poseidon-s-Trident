@@ -1,11 +1,13 @@
 """The web server and API, used the way a browser and a script use them."""
 
 import io
+import queue
 import time
 from datetime import timedelta
 
 import pytest
 
+from app import run
 from conftest import PASSWORD, ROOT
 from database import LoginSession, utcnow
 from ids import Event
@@ -454,3 +456,13 @@ def test_internal_errors_reveal_nothing(engine, admin, monkeypatch):
     monkeypatch.setattr(engine, "overview", broken)
     answer = admin.get("/api/overview", 500)
     assert "secret detail" not in answer["error"]
+
+
+def test_start_can_open_the_link_in_the_browser(settings, monkeypatch, tmp_path):
+    opened = queue.Queue()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("webbrowser.open", opened.put)
+    monkeypatch.setattr("cheroot.wsgi.Server.serve", lambda server: None)
+    settings.port = 0
+    assert run(settings, open_browser=True) == 0
+    assert "/#setup=" in opened.get(timeout=5)

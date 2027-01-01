@@ -1,42 +1,34 @@
+// The same checks as .github/workflows/ci.yml, for teams that use Jenkins. The machine
+// needs Python 3.12 or newer, Node.js 22.12 or newer, Docker and make.
 pipeline {
     agent any
 
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
     stages {
-        stage('Checkout') {
+        stage('Prepare') {
             steps {
-                checkout scm
+                sh 'make install-dev frontend-install'
             }
         }
 
-        stage('Build') {
+        stage('Check') {
             steps {
-                sh 'python setup.py build'
+                sh 'make frontend-build check'
             }
         }
 
-        stage('Test') {
+        stage('Image') {
             steps {
-                sh 'python setup.py test'
-            }
-        }
-
-        stage('Package') {
-            steps {
-                sh 'python setup.py sdist'
-            }
-        }
-
-        stage('Publish') {
-            steps {
-                // Assuming you have a Nexus or Artifactory repository
-                sh 'python setup.py upload -r nexus-repo'
+                sh 'make docker-build'
             }
         }
     }
 
     post {
         always {
-            // Clean up artifacts
             deleteDir()
         }
     }
