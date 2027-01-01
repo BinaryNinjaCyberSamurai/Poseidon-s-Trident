@@ -38,7 +38,7 @@ rules:
         - pattern: requests.post($URL, ...)
         - pattern: requests.put($URL, ...)
         - pattern: requests.delete($URL, ...)
-      - pattern-not: $REQ(..., timeout=$T)
+      - pattern-not: requests.$METHOD(..., timeout=$T, ...)
     metadata:
       references:
         - https://requests.readthedocs.io/en/latest/user/advanced/#timeouts
