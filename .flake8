@@ -1,0 +1,6 @@
+[flake8]
+# Black decides the layout. These are the checks that disagree with it.
+max-line-length = 88
+extend-ignore = E203, E501, E701, W503
+max-complexity = 15
+exclude = .git, __pycache__, .venv, venv, data, frontend
