@@ -1,168 +1,74 @@
 # Contributing to Poseidon's Trident
 
-Thank you for your interest in contributing to Poseidon's Trident, a triad of cybersecurity - threat detection, protection, and response. We welcome contributions from anyone who wants to improve the security of their network and cloud infrastructure, using cutting-edge techniques and tools.
+Thank you for your interest in contributing to Poseidon's Trident, a triad of cybersecurity - threat detection, protection, and response. We welcome contributions from anyone who wants to improve the security of their network and cloud infrastructure.
 
-This document provides some guidelines and best practices for contributing to this project. Please read it carefully before you start working on any issues or pull requests.
-
-## Table of Contents
-
-- Code of Conduct
-- Getting Started
-- Reporting Issues
-- Submitting Pull Requests
-- Coding Standards and Conventions
-- Testing and Debugging
-- Documentation
-- Communication
-- License
-
-## Code of Conduct
-
-We expect all contributors to follow our Code of Conduct, which outlines the standards of behavior and mutual respect that we uphold in this project. By participating in this project, you agree to abide by its terms. If you witness or experience any unacceptable behavior, please report it to the project maintainers.
-
-## Getting Started
-
-To start contributing to this project, you need to have some prerequisites installed and configured on your machine. These include:
-
-- Python 3.8 or higher
-- pip
-- git
-- virtualenv (optional)
-
-You also need to fork the repository and create your own branch from master. To do that, follow these steps:
-
-1. Fork the repository on GitHub by clicking the "Fork" button on the top right corner of the page.
-2. Clone your fork to your local machine using the following command:
-
-
-git clone https://github.com/<your-username>/Poseidon-s-Trident.git
-
-
-3. Change your working directory to the cloned repository:
-
-
-cd Poseidon-s-Trident
-
-
-4. Create a virtual environment and activate it (optional):
-
-
-virtualenv venv source venv/bin/activate
-
-
-5. Install the required packages using pip:
-
-
-pip install -r requirements.txt
-
-
-6. Create a new branch from master and switch to it:
-
-
-git checkout -b <your-branch-name>
-
-
-Now you are ready to work on your issues or pull requests.
+Please be respectful and constructive in issues, pull requests and reviews.
 
 ## Reporting Issues
 
-If you encounter any bugs, errors, or problems with the project, please report them using the GitHub issue tracker. Before you create a new issue, please check if there is already an existing issue that matches your problem. If not, follow these steps to create a new issue:
+Look through the [issues](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/issues) first. If nobody has reported the problem yet, open a new one with the steps to repeat it, what you expected, what happened instead, and your versions of Python and your system.
 
-1. Go to the Issues page of the repository and click the "New issue" button.
-2. Choose a relevant issue template from the list, such as "Bug report" or "Feature request".
-3. Fill out the template with as much detail as possible, following the instructions and prompts in the template.
-4. Add any relevant labels, such as "bug", "enhancement", or "help wanted".
-5. Submit the issue and wait for a response from the project maintainers or other contributors.
+Security problems are different: follow [SECURITY.md](SECURITY.md).
 
-Please be respectful and constructive when reporting issues. Provide clear and concise descriptions of the problem, steps to reproduce it, expected and actual results, and any screenshots or logs that can help illustrate the issue. Do not spam, troll, or harass anyone in the issue tracker.
+## Getting Started
+
+You need Python 3.12 or newer, Node.js 22.12 or newer, git and make.
+
+1. Fork the repository, then clone your fork and create a branch:
+
+   ```bash
+   git clone https://github.com/<your-username>/Poseidon-s-Trident.git
+   cd Poseidon-s-Trident
+   git checkout -b <your-branch-name>
+   ```
+
+2. Install everything the tests need and run them once:
+
+   ```bash
+   make install-dev frontend-install
+   make frontend-build check
+   ```
+
+3. To change the dashboard, start the server and the dashboard in two windows. The second one shows your changes right away at http://localhost:5173:
+
+   ```bash
+   make run-web
+   ```
+
+   ```bash
+   make frontend-start
+   ```
+
+## Where Things Are
+
+| Part | Files |
+|---|---|
+| The engine that connects everything | `trident.py`, `database.py`, `config_manager.py` |
+| Detect | `ids.py`, `ids_config.yaml`, `threat_detection.py`, `threat_intelligence.py`, `vulnerability_assessment.py`, `monitor.py` |
+| Protect | `firewall.py`, `dlp.py`, `encryption.py`, `auth.py`, `security_policy.py` |
+| Respond | `incident_response.py`, `notifications.py`, `audit.py` |
+| Web server and API | `app.py`, `server.py`, `api.py`, `api_security.py` |
+| Web dashboard | `frontend/src` |
+| Desktop app | `UI.py` |
+| AWS | `*.tf`, `install.sh.tftpl`, `guardduty_handler.py`, `lambda_function.py` |
+
+## Coding Standards
+
+- [Black](https://black.readthedocs.io) formats the Python code. `make format` runs it, and `make lint` looks for mistakes.
+- Use meaningful names, and docstrings that say what something is for.
+- Write messages for the people who read them: what happened, and what to do next.
+- New behaviour needs a test. The ones in `tests/` use the real database, server and browser where they can.
+- After adding or changing an API address, run `make docs`. After changing what the API answers, run `make demo`.
+- A new setting goes into `.env.example` with an explanation. A test checks that.
 
 ## Submitting Pull Requests
 
-If you want to contribute code or documentation to the project, you need to submit a pull request. A pull request is a request to merge your changes into the main branch of the repository. Before you submit a pull request, please make sure that:
+1. Run `make check` and make sure it passes.
+2. Push your branch and open a pull request against `main`.
+3. Explain what you changed and why. Add a screenshot if it changes how something looks.
 
-- You have read and followed the Coding Standards and Conventions and the Testing and Debugging sections of this document.
-- You have updated the Documentation if your changes affect the user interface or the functionality of the project.
-- You have checked that your code passes the tests and does not introduce any new errors or warnings.
-- You have rebased your branch on the latest master and resolved any conflicts.
+A maintainer will review it.
 
-To submit a pull request, follow these steps:
+## License
 
-1. Push your changes to your forked repository using the following command:
-
-
-git push origin <your-branch-name>
-
-
-2. Go to the Pull requests page of the repository and click the "New pull request" button.
-3. Choose your branch as the source branch and the master branch as the base branch, and click the "Create pull request" button.
-4. Fill out the pull request template with a clear and concise title and description of your changes, following the instructions and prompts in the template.
-5. Add any relevant labels, such as "bugfix", "enhancement", or "documentation".
-6. Submit the pull request and wait for a review from the project maintainers or other contributors.
-
-Please be respectful and constructive when submitting pull requests. Provide clear and concise explanations of your changes, the motivation and context behind them, and any references or links that can support your claims. Do not spam, troll, or harass anyone in the pull request tracker.
-
-## Coding Standards and Conventions
-
-We follow the PEP 8 style guide for Python code, and the Google Python Style Guide for docstrings and comments. We use flake8 and pylint to check the code quality and style. We also use black to format the code automatically.
-
-Please make sure that your code follows these standards and conventions before you submit a pull request. You can use the following commands to check and format your code:
-
-- To check the code quality and style using flake8 and pylint:
-
-
-flake8 . pylint .
-
-
-- To format the code using black:
-
-
-black .
-
-
-Please also use meaningful and descriptive names for your variables, functions, classes, and modules. Avoid using single-letter names, abbreviations, or acronyms that are not widely known or understood. Use comments and docstrings to explain the purpose and logic of your code, following the Google Python Style Guide conventions.
-
-## Testing and Debugging
-
-We use pytest and coverage to test and measure the code coverage of the project. We also use tox to run the tests and checks in different environments.
-
-Please make sure that your code passes the tests and does not introduce any new errors or warnings before you submit a pull request. You can use the following commands to run the tests and checks:
-
-- To run the tests using pytest:
-
-
-pytest
-
-
-- To measure the code coverage using coverage:
-
-
-coverage run -m pytest coverage report
-
-
-- To run the tests and checks in different environments using tox:
-
-
-tox
-
-
-Please also write new tests for your code if it adds new functionality or modifies existing functionality. Follow the pytest conventions and best practices for writing tests. Use descriptive and informative names for your test functions and classes, and use comments and docstrings to explain the test cases and expected results.
-
-## Documentation
-
-We use Sphinx and Read the Docs to generate and host the documentation of the project. The documentation is written in reStructuredText format, and follows the Sphinx conventions and best practices.
-
-Please update the documentation if your code affects the user interface or the functionality of the project. You can use the following commands to build and view the documentation locally:
-
-- To build the documentation using Sphinx:
-
-
-cd docs make html
-
-
-- To view the documentation using a web browser:
-
-
-open _build/html/index.html
-
-
-Please also write clear and concise docstrings and comments for your code, following the [Google Python Style
+By contributing, you agree that your work is published under the [MIT License](LICENSE).

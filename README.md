@@ -1,13 +1,18 @@
 # Poseidon's Trident 🔱
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Cyber-Samurai-Group/Poseidon-s-Trident/main/assets/logos/logo.png" alt="Poseidon's Trident Logo" width="400"/>
+  <img src="assets/logos/logo.png" alt="Poseidon's Trident Logo" width="400"/>
 </p>
 
 **Poseidon's Trident** is a comprehensive cybersecurity framework built around three core principles - threat detection, protection, and response. Harness the power of the sea god's trident to secure your network and cloud infrastructure.
 
-[![CI](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/workflows/CI/badge.svg)](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-dark.webp">
+  <img src="assets/screenshots/overview-light.webp" alt="The overview: a chart of the last 24 hours with every event at the depth of its severity, and below it the state of Detect, Protect and Respond">
+</picture>
 
 ---
 
@@ -15,15 +20,12 @@
 
 - [Overview](#overview)
 - [Features](#features)
-- [Quick Start (5 Minutes)](#quick-start-5-minutes)
-- [Prerequisites](#prerequisites)
-- [Installation Methods](#installation-methods)
-  - [Docker Compose Setup (Recommended)](#docker-compose-setup-recommended)
-  - [Local Python Setup](#local-python-setup)
-  - [Frontend Setup](#frontend-setup)
+- [Quick Start](#quick-start)
+- [First Steps](#first-steps)
 - [Configuration](#configuration)
 - [Usage](#usage)
-- [AWS/Cloud Deployment](#awscloud-deployment)
+- [AWS Deployment](#aws-deployment)
+- [Limits](#limits)
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 - [License](#license)
@@ -32,1049 +34,284 @@
 
 ## Overview
 
-Poseidon's Trident provides a unified cybersecurity platform with:
+Trident runs on one machine. It reads logs, web requests and network traffic, opens an incident when something looks like an attack, blocks the address behind it, and shows you what happened and what to do next. Other machines can send their logs to it.
 
-🔍 **Threat Detection** - Identify security threats using ML-based analysis, intrusion detection, and vulnerability scanning
-🛡️ **Protection** - Secure systems with encryption, firewalls, DLP, and authentication
-🚨 **Response** - Handle incidents with automated responses, logging, and alerts
+🔍 **Threat Detection** - Rules, a traffic model, lists of known-bad addresses and vulnerability scans
+🛡️ **Protection** - Firewall, data loss prevention, encryption and accounts with two-factor sign-in
+🚨 **Response** - Incidents with a timeline, automatic blocking, email alerts and an activity log
+
+You can use it in three ways: a web dashboard, a desktop app and a [REST API](docs/api.md). All three share the same accounts and data.
 
 **Technology Stack:**
-- **Backend:** Python 3.8+, Flask, scikit-learn, boto3
-- **Frontend:** React 17, TypeScript, Tailwind CSS
-- **Database:** SQLAlchemy (SQLite/MySQL/PostgreSQL)
-- **Cloud:** AWS (Lambda, GuardDuty, EC2, S3, RDS)
-- **Infrastructure:** Docker, Terraform, Jenkins
+- **Backend:** Python 3.12+, Flask, scikit-learn, SQLAlchemy (SQLite, PostgreSQL or MySQL)
+- **Frontend:** React 19, TypeScript, Vite
+- **Infrastructure:** Docker, Terraform for AWS, GitHub Actions, Jenkins
 
 ---
 
 ## Features
 
-### Core Security Capabilities
+### Detect
 
-- **Threat Intelligence** - Real-time threat indicator management
-- **Intrusion Detection System (IDS)** - Rule-based network monitoring
-- **Vulnerability Assessment** - Automated scanning with Nmap integration
-- **Advanced Threat Detection** - ML-based anomaly detection using Random Forest
-- **End-to-End Encryption** - Fernet-based data protection
-- **Firewall Management** - Dynamic rule configuration
-- **Data Loss Prevention (DLP)** - Sensitive data protection
-- **Incident Response** - Multi-level severity handling (low/medium/high/critical)
-- **API Security** - OAuth2 + JWT authentication
+- **Intrusion detection** - 14 rules for logs, web requests and sign-ins, from SQL injection to password guessing. Each names its MITRE ATT&CK technique, and you can change them in `ids_config.yaml`.
+- **Traffic analysis** - A Random Forest model judges recordings from Wireshark or tcpdump, or live traffic. It recognises port scans, password guessing, floods and large amounts of data leaving.
+- **Threat intelligence** - Two public lists of known-bad addresses ([IPsum](https://github.com/stamparm/ipsum) and [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)), your own additions, and a check of this machine's connections against them.
+- **Vulnerability assessment** - Open ports, with [Nmap](https://nmap.org) when it is installed, and known problems in `requirements.txt` and `package-lock.json` files.
 
-### User Interfaces
+### Protect
 
-- **Desktop GUI** (Tkinter) - Full-featured security dashboard with dark mode
-- **Web Interface** (React) - Modern responsive UI
-- **REST API** - Programmatic access via Flask
+- **Firewall** - One list of rules and blocked addresses. On Linux, Trident can enforce it with nftables. If a change locks you out, it is undone after 60 seconds.
+- **Data loss prevention** - Finds and masks card numbers, national ID numbers, passwords and keys in text and files.
+- **Encryption** - Encrypts files and text with a passphrase.
+- **Accounts** - Admins and users, two-factor sign-in with any authenticator app, API tokens and automatic sign-out. There is no default password.
 
-### Enterprise Features
+### Respond
 
-- **Role-Based Access Control (RBAC)** - Admin and user roles
-- **Two-Factor Authentication (2FA)** - Enhanced login security
-- **Real-Time Logging** - Security event tracking and audit trails
-- **Email Notifications** - Automated security alerts
-- **Session Management** - Automatic timeout after inactivity
-- **CloudWatch Integration** - AWS monitoring and alerting
+- **Incidents** - Every incident has the evidence, a timeline, advice, an owner and notes.
+- **Automatic blocking** - 15 minutes for high and 24 hours for critical incidents. You can change both or switch it off. Trident never blocks itself or the address an admin is signed in from.
+- **Alerts** - By email, and as a copy of every event in AWS CloudWatch.
+- **Activity log** - Shows who did what. Trident can tell you if somebody changed it.
 
 ---
 
-## Quick Start (5 Minutes)
+## Quick Start
 
-Get Poseidon's Trident running in under 5 minutes using Docker Compose.
-
-Clone the repository:
-```bash
-git clone https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident.git
-cd Poseidon-s-Trident
-```
-
-Start with Docker Compose:
-```bash
-docker-compose up -d
-```
-
-Access the application at http://localhost:80 with default credentials: `admin` / `password`
-
----
-
-## Prerequisites
-
-Before installation, ensure you have the following installed:
-
-### Required
-
-| Tool | Minimum Version | Check Command |
-|------|----------------|---------------|
-| **Python** | 3.8+ | `python --version` |
-| **pip** | 20.0+ | `pip --version` |
-| **Git** | 2.20+ | `git --version` |
-
-### Optional (Based on Setup Method)
-
-| Tool | Purpose | Minimum Version | Check Command |
-|------|---------|----------------|---------------|
-| **Docker** | Containerized deployment | 20.10+ | `docker --version` |
-| **Docker Compose** | Multi-container orchestration | 1.29+ | `docker-compose --version` |
-| **Node.js** | Frontend development | 14.0+ | `node --version` |
-| **npm** | Frontend package management | 6.14+ | `npm --version` |
-| **Terraform** | Infrastructure as Code | 1.0+ | `terraform --version` |
-| **AWS CLI** | Cloud deployment | 2.0+ | `aws --version` |
-
-### System Requirements
-
-- **OS:** Windows 10+, macOS 10.14+, or Linux (Ubuntu 18.04+)
-- **RAM:** 4GB minimum, 8GB recommended
-- **Disk Space:** 2GB free space
-
----
-
-## Installation Methods
-
-### Docker Compose Setup (Recommended)
-
-**⏱️ Setup Time: 5-10 minutes**
-
-#### Step 1: Install Docker and Docker Compose
-
-**On Windows:**
-1. Download [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop)
-2. Run the installer and restart your computer
-3. Verify installation: `docker --version && docker-compose --version`
-
-**On macOS:**
-1. Download [Docker Desktop for Mac](https://www.docker.com/products/docker-desktop)
-2. Drag Docker to Applications folder
-3. Launch Docker from Applications
-4. Verify: `docker --version && docker-compose --version`
-
-**On Linux (Ubuntu/Debian):**
-
-Install Docker and Docker Compose:
-```bash
-sudo apt-get update
-sudo apt-get install docker.io docker-compose -y
-```
-
-Add your user to docker group to avoid using sudo:
-```bash
-sudo usermod -aG docker $USER
-newgrp docker
-```
-
-Verify installation:
-```bash
-docker --version && docker-compose --version
-```
-
-#### Step 2: Clone the Repository
+First get the code:
 
 ```bash
 git clone https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident.git
 cd Poseidon-s-Trident
 ```
 
-#### Step 3: Configure Environment (Optional)
+### With Docker
 
-Create a `.env` file for custom configuration:
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and nothing else.
 
 ```bash
-cat > .env << EOF
-SECRET_KEY=your-secret-key-here
-DATABASE_URL=sqlite:///poseidon.db
-LOG_LEVEL=INFO
-AWS_REGION=us-west-2
-EOF
+docker compose up --detach --wait
+docker compose logs webserver
 ```
 
-#### Step 4: Build and Start Services
+The log shows a link. Open it to create your admin account.
 
-Build the Docker images:
+### With Python
+
+You need [Python](https://www.python.org/downloads/) 3.12 or newer and [Node.js](https://nodejs.org) 22.12 or newer.
+
 ```bash
-docker-compose build
+python3 start.py
 ```
 
-Start all services in detached mode:
+On Windows, double-click `start.bat` instead. The first start takes a few minutes, because it installs what Trident needs into the project's folder. Then your browser opens the page that creates your admin account. On a machine without a screen, the terminal shows the link to it.
+
+### Just looking around
+
+This starts Trident with a sample day of attacks, apart from your own data:
+
 ```bash
-docker-compose up -d
+python3 start.py --demo
 ```
 
-View logs (optional):
+It shows the name and password to sign in with. On Windows, type `start.bat --demo` in a terminal in the project's folder. The same goes for the desktop app below.
+
+### Desktop app
+
 ```bash
-docker-compose logs -f
-```
-
-#### Step 5: Verify Installation
-
-Check running containers:
-```bash
-docker-compose ps
-```
-
-Expected output: `webserver "python main.py" Up 10 seconds 0.0.0.0:80->80/tcp`
-
-Test the web interface:
-```bash
-curl http://localhost:80/health
-```
-
-Expected response: `{"status": "healthy"}`
-
-#### Step 6: Access the Application
-
-Open your browser and navigate to:
-- **Web UI:** http://localhost:80
-- **Default Credentials:**
-  - Username: `admin`
-  - Password: `password`
-
-#### Docker Compose Management
-
-Stop all services:
-```bash
-docker-compose down
-```
-
-Stop and remove volumes (clean slate):
-```bash
-docker-compose down -v
-```
-
-Restart services:
-```bash
-docker-compose restart
-```
-
-View logs:
-```bash
-docker-compose logs -f webserver
-```
-
-Update to latest code:
-```bash
-git pull
-docker-compose up -d --build
+python3 start.py --desktop
 ```
 
 ---
 
-### Local Python Setup
+## First Steps
 
-**⏱️ Setup Time: 10-15 minutes**
+1. **Turn on two-factor sign-in** under *Your account*. Your phone needs an authenticator app.
+2. **Choose the logs to watch.** List them under `watch:` in `ids_config.yaml`, for example `/var/log/auth.log`, and restart Trident. With Docker, [send them](#send-the-logs-of-other-machines) instead, because the container can't see your files.
+3. **Switch on a list of known-bad addresses** under *Threat intelligence*. Trident downloads it again every day.
+4. **Scan this machine** under *Vulnerabilities*.
+5. **Check what happens by itself** under *Automatic response*.
 
-#### Step 1: Clone Repository
+### Send the logs of other machines
 
-```bash
-git clone https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident.git
-cd Poseidon-s-Trident
-```
+Trident can watch a web server or SSH host that it doesn't run on.
 
-#### Step 2: Create Virtual Environment
+1. Start Trident so that other machines can reach it over HTTPS:
 
-**On Windows:**
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
+   ```bash
+   HOST=0.0.0.0 .venv/bin/python server.py
+   ```
 
-**On macOS/Linux:**
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
+   It makes its own certificate, `data/trident-cert.pem`. You can use [your own](#configuration) instead.
+2. Under *Your account*, create an API token that may only send events.
+3. Copy `client.py`, `ids.py` and the certificate to the other machine, and start it there:
 
-You should see `(venv)` in your terminal prompt.
-
-#### Step 3: Install Dependencies
-
-Upgrade pip:
-```bash
-pip install --upgrade pip
-```
-
-Install required packages:
-```bash
-pip install -r requirements.txt
-```
-
-Verify installation:
-```bash
-pip list
-```
-
-#### Step 4: Initialize Database
-
-Create necessary directories:
-```bash
-mkdir -p logs data backups
-```
-
-Initialize database (if using SQLite):
-```bash
-python -c "from database import Database; db = Database('sqlite:///poseidon.db')"
-```
-
-#### Step 5: Run the Application
-
-**Option A: Desktop GUI (Recommended for first-time users)**
-```bash
-python UI.py
-```
-This launches the Tkinter-based security dashboard.
-
-**Option B: Main ML-based threat detection**
-```bash
-python PoseidonsTrident_Cybersecurity.py
-```
-
-**Option C: Flask Web Server**
-```bash
-python app.py
-# Access at http://localhost:5000
-```
-
-**Option D: Using the startup script**
-```bash
-# On Unix/Linux/macOS
-chmod +x start.sh
-./start.sh
-
-# On Windows (use Git Bash or WSL)
-bash start.sh
-```
-
----
-
-### Frontend Setup
-
-**⏱️ Setup Time: 5-10 minutes**
-
-#### Option 1: Main Frontend
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-Opens at http://localhost:3000
-
-Build for production:
-```bash
-npm run build
-```
-
-#### Option 2: Modern Frontend (TypeScript Components)
-
-```bash
-cd my-react-frontend
-npm install
-npm start
-```
-
-Opens at http://localhost:3000
-
-#### Connecting Frontend to Backend
-
-The frontend expects the Flask backend to run on `http://localhost:5000`. Update `frontend/src/config.js` if needed:
-
-```javascript
-export const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-```
+   ```bash
+   pip install requests pyyaml
+   export TRIDENT_TOKEN=the-token
+   python3 client.py --server https://192.168.1.10:5443 --ca trident-cert.pem /var/log/auth.log
+   ```
 
 ---
 
 ## Configuration
 
-### Environment Variables
+Trident works without any settings. To change one, copy `.env.example` to `.env`, edit it and restart. The file explains every setting. These are the ones you are most likely to need:
 
-Create a `.env` file in the project root:
+| Setting | What it does | Default |
+|---|---|---|
+| `HOST` | `0.0.0.0` lets other machines reach Trident | `127.0.0.1` |
+| `PORT` | The port of the dashboard | `5000` |
+| `PUBLIC_URL` | The address people type, used in links and emails | |
+| `TLS_CERT`, `TLS_KEY` | Your own certificate for HTTPS | |
+| `DATABASE_URL` | PostgreSQL or MySQL instead of SQLite | |
+| `SCAN_ALLOWED_TARGETS` | Other machines that Trident may scan | only this machine |
+| `FIREWALL_BACKEND` | `nftables` lets Trident enforce its firewall on Linux, as root | `none` |
+| `SMTP_HOST`, `ALERT_EMAIL` | Email alerts | |
 
-```bash
-SECRET_KEY=your-secret-key-change-this-in-production
-DEBUG=False
-LOG_LEVEL=INFO
+Docker Compose reads the same `.env` file. It also understands `TRIDENT_PORT`, the port on your computer (80 by default), and `TRIDENT_BIND`, the address that may use it (only your computer by default). Put HTTPS in front before you open it to a network.
 
-DATABASE_URL=sqlite:///poseidon.db
-
-AWS_ACCESS_KEY_ID=your-access-key
-AWS_SECRET_ACCESS_KEY=your-secret-key
-AWS_DEFAULT_REGION=us-west-2
-
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-
-SESSION_TIMEOUT=300
-PASSWORD_MIN_LENGTH=8
-ENABLE_2FA=True
-```
-
-For MySQL: `DATABASE_URL=mysql://username:password@localhost:3306/poseidon`
-For PostgreSQL: `DATABASE_URL=postgresql://username:password@localhost:5432/poseidon`
-
-### Configuration Files
-
-**`logging_config.yaml`** - Logging configuration
-```yaml
-version: 1
-formatters:
-  standard:
-    format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-handlers:
-  console:
-    class: logging.StreamHandler
-    level: INFO
-  file:
-    class: logging.handlers.RotatingFileHandler
-    filename: logs/poseidon.log
-    maxBytes: 1048576
-    backupCount: 3
-```
-
-**`config.json`** - Application configuration (created by config_manager.py)
-```json
-{
-  "security_level": "high",
-  "firewall_enabled": true,
-  "encryption": "AES256",
-  "threat_intelligence_feeds": [
-    "https://example.com/threat-feed"
-  ]
-}
-```
+Everything Trident stores is in the `data` folder, or in the volume `trident-data` with Docker. Stop Trident and copy it to make a backup.
 
 ---
 
 ## Usage
 
-### Desktop GUI Application
+### Command line
 
-1. **Launch the application:**
-   ```bash
-   python UI.py
-   ```
+These work without starting Trident. First switch to its Python environment with `source .venv/bin/activate`, or `.venv\Scripts\activate` on Windows.
 
-2. **Login with default credentials:**
-   - Username: `admin`
-   - Password: `password`
-
-3. **Available Features:**
-   - **Firewall Management** - Add/remove firewall rules
-   - **Intrusion Detection** - Monitor for suspicious activity
-   - **Real-Time Logs** - View security events
-   - **User Management** - Create accounts, assign roles
-   - **Password Management** - Change passwords, 2FA setup
-   - **Activity Dashboard** - View user activity logs
-
-### Command-Line Interface
-
-Threat detection on target:
+Check a log file for attacks:
 ```bash
-python PoseidonsTrident_Cybersecurity.py --mode threat_detection --target 192.168.1.1
+python ids.py --check samples/web-server.log
 ```
 
-Vulnerability assessment:
+Judge a recording of network traffic:
 ```bash
-python vulnerability_assessment.py
+python PoseidonsTrident_Cybersecurity.py --pcap samples/port-scan.pcap
 ```
 
-Start intrusion detection:
+Look for open ports, and for known problems in packages:
 ```bash
-python ids.py --config ids_config.yaml
+python vulnerability_assessment.py ports localhost
+python vulnerability_assessment.py packages requirements.txt
 ```
 
-Run encryption test:
+Find sensitive data in files, and encrypt one:
 ```bash
-python encryption.py
+python dlp.py notes.txt
+python encryption.py encrypt report.pdf
 ```
 
-### Web API
+Only scan and record what you own or have permission to test.
 
-Start the Flask server:
+### REST API
+
+Scripts can do everything the dashboard does. Create a token under *Your account*:
+
 ```bash
-python app.py
+curl -H "Authorization: Bearer $TRIDENT_TOKEN" http://localhost:5000/api/incidents
 ```
 
-**API Endpoints:**
-
-Login:
-```bash
-curl -X POST http://localhost:5000/api/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"password"}'
-```
-
-Register new user:
-```bash
-curl -X POST http://localhost:5000/api/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"newuser","password":"securepass123"}'
-```
-
-### Running Tests
-
-Run all tests:
-```bash
-pytest
-```
-
-Run with coverage report:
-```bash
-pytest --cov=. --cov-report=html
-```
-
-Run specific test file:
-```bash
-pytest tests/test_encryption.py
-```
-
-Run with verbose output:
-```bash
-pytest -v
-```
-
-### Code Quality Checks
-
-Format code with Black:
-```bash
-make format
-```
-or
-```bash
-black .
-```
-
-Lint with Flake8:
-```bash
-make lint
-```
-or
-```bash
-flake8 .
-```
-
-Security scan with Semgrep:
-```bash
-semgrep --config .semgrep.yaml --error --quiet
-```
+[docs/api.md](docs/api.md) lists every address.
 
 ---
 
-## AWS/Cloud Deployment
+## AWS Deployment
 
-### Prerequisites
+The Terraform files run Trident on one EC2 instance that nothing on the internet can reach. You open the dashboard through AWS Session Manager, which checks your AWS sign-in. They also email you new Amazon GuardDuty findings, if your account uses GuardDuty.
 
-1. AWS Account with appropriate permissions
-2. AWS CLI configured (run `aws configure`)
-3. Terraform installed (version 1.0+)
-
-### Step-by-Step Deployment
-
-#### 1. Configure Terraform Variables
-
-Create `terraform.tfvars`:
-```hcl
-region = "us-west-2"
-instance_type = "t2.micro"
-aws_access_key = "YOUR_ACCESS_KEY"
-aws_secret_key = "YOUR_SECRET_KEY"
-```
-
-#### 2. Initialize Terraform
+You need [Terraform](https://developer.hashicorp.com/terraform/install), the [AWS CLI](https://aws.amazon.com/cli/), signed in, and its [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html). This costs money for as long as it runs, mostly for the `t3.small` instance.
 
 ```bash
 terraform init
+terraform apply -var alert_email=you@example.com
 ```
 
-#### 3. Review Deployment Plan
+After about ten minutes, this shows the link for your admin account:
 
 ```bash
-terraform plan
+eval "$(terraform output -raw first_admin)"
 ```
 
-Resources to be created: EC2 instance (t2.micro), S3 buckets (data + logs), RDS MySQL database, Security groups, IAM roles, CloudWatch alarms, SNS topics
-
-#### 4. Deploy Infrastructure
+Keep this running while you use the dashboard at http://localhost:8080:
 
 ```bash
-terraform apply
+eval "$(terraform output -raw connect)"
 ```
 
-Type 'yes' when prompted.
+`terraform destroy` deletes everything again, including Trident's data. The choices are in `variables.tf`.
 
-#### 5. Deploy Lambda Functions
+Two Lambda functions come with it. `guardduty_handler.py` is part of the setup above, and it only reports until you let it block addresses or switch off stolen keys. `lambda_function.py` checks requests to an API Gateway with Trident's rules; `make lambda-package` builds it.
 
-Package and deploy Lambda function:
-```bash
-zip -r lambda.zip lambda_function.py
-aws lambda create-function \
-  --function-name poseidon-trident-security \
-  --runtime python3.9 \
-  --role arn:aws:iam::YOUR_ACCOUNT_ID:role/lambda-execution-role \
-  --handler lambda_function.lambda_handler \
-  --zip-file fileb://lambda.zip
-```
+---
 
-Deploy GuardDuty handler:
-```bash
-zip -r guardduty.zip guardduty_handler.py
-aws lambda create-function \
-  --function-name poseidon-guardduty-handler \
-  --runtime python3.9 \
-  --role arn:aws:iam::YOUR_ACCOUNT_ID:role/lambda-execution-role \
-  --handler guardduty_handler.lambda_handler \
-  --zip-file fileb://guardduty.zip
-```
+## Limits
 
-#### 6. Verify Deployment
-
-Check EC2 instance:
-```bash
-aws ec2 describe-instances --filters "Name=tag:Name,Values=Poseidon-Trident-Instance"
-```
-
-Check S3 buckets:
-```bash
-aws s3 ls | grep poseidon-trident
-```
-
-Check Lambda functions:
-```bash
-aws lambda list-functions | grep poseidon
-```
-
-#### 7. Clean Up Resources
-
-```bash
-terraform destroy
-```
-
-Type 'yes' when prompted.
+- **It finds what it knows.** The rules recognise common attacks, and new or well-hidden ones can pass. Trident is a second pair of eyes, not a replacement for updates, backups and antivirus.
+- **The traffic model learned from generated examples.** It judged all 31 recordings from an isolated test network correctly, but nobody has measured it on a busy company network. Treat its verdicts as hints, and train it on your own traffic with `TRAINING_DATA`.
+- **Blocking works inside Trident** unless you turn on `FIREWALL_BACKEND`. Until then, a blocked address can still reach the other programs on the machine.
+- **Docker Desktop hides addresses.** On Windows and Mac, every visitor to the container can seem to have the same address, so blocking by address isn't reliable there. Start Trident with Python or on Linux instead.
 
 ---
 
 ## Troubleshooting
 
-### Common Issues and Solutions
+**`Port 5000 can't be used`**
 
-#### 1. Docker Issues
+Another program uses it. On a Mac, that is usually the AirPlay Receiver. Make a file named `.env` with another port:
 
-**Problem:** `docker-compose: command not found`
-
-On Linux, install docker-compose:
 ```bash
-sudo apt-get install docker-compose
+PORT=5050
 ```
 
-On Mac/Windows, ensure Docker Desktop is running. Check with:
+With Docker, `port is already allocated` means the same for port 80. Put these two lines into `.env`:
+
 ```bash
-docker --version && docker-compose --version
+TRIDENT_PORT=8080
+PUBLIC_URL=http://localhost:8080
 ```
 
-**Problem:** `Permission denied while trying to connect to Docker daemon`
+**Nobody can sign in any more**
 
-Add user to docker group (Linux):
+Give an account a new password, or remove a block:
+
 ```bash
-sudo usermod -aG docker $USER
-newgrp docker
+.venv/bin/python auth.py reset-password captain
+.venv/bin/python auth.py unblock 192.168.1.20
 ```
 
-Restart Docker service:
+With Docker, put `docker compose exec webserver` and `python` in front instead of `.venv/bin/python`.
+
+**The link for the first account is gone**
+
+Restart Trident. It shows a link until an admin account exists.
+
+**`No module named 'tkinter'`**
+
+The desktop app needs it. Install `python3-tk` on Ubuntu and Debian, or `python-tk` with Homebrew on a Mac.
+
+**Update to the newest version**
+
 ```bash
-sudo systemctl restart docker
+git pull
+python3 start.py
 ```
 
-**Problem:** Port 80 already in use
+With Docker, run `docker compose up --build --detach --wait` after `git pull`.
 
-Find process using port 80:
-
-Windows:
-```bash
-netstat -ano | findstr :80
-```
-
-Mac/Linux:
-```bash
-lsof -i :80
-```
-
-Kill the process or change port in `docker-compose.yml` from `"80:80"` to `"8080:80"`
-
----
-
-#### 2. Python/Installation Issues
-
-**Problem:** `ModuleNotFoundError: No module named 'X'`
-
-Ensure virtual environment is activated and reinstall dependencies:
-
-Mac/Linux:
-```bash
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-Windows:
-```bash
-venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-**Problem:** `python: command not found`
-
-Try `python3` instead:
-```bash
-python3 --version
-```
-
-On Windows, ensure Python is in PATH: Add `C:\Python39\` and `C:\Python39\Scripts\` to your system PATH.
-
-**Problem:** Virtual environment activation fails
-
-Windows PowerShell execution policy error:
-```bash
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-venv\Scripts\Activate.ps1
-```
-
-Alternative - use Command Prompt:
-```bash
-venv\Scripts\activate.bat
-```
-
----
-
-#### 3. Database Issues
-
-**Problem:** Database connection errors
-
-For SQLite, ensure directory exists:
-```bash
-mkdir -p data/
-```
-
-Check `DATABASE_URL` in `.env` is set correctly.
-
-For MySQL/PostgreSQL, verify service is running:
-```bash
-sudo systemctl status mysql
-sudo systemctl status postgresql
-```
-
-**Problem:** SQLAlchemy migration errors
-
-Reset database (WARNING: deletes all data):
-```bash
-rm poseidon.db
-python -c "from database import Database; Database('sqlite:///poseidon.db')"
-```
-
----
-
-#### 4. Frontend Issues
-
-**Problem:** `npm install` fails
-
-Clear cache and reinstall:
-```bash
-npm cache clean --force
-rm -rf node_modules package-lock.json
-npm install
-```
-
-If still failing:
-```bash
-npm install --legacy-peer-deps
-```
-
-**Problem:** Frontend can't connect to backend
-
-Verify backend is running:
-```bash
-curl http://localhost:5000/health
-```
-
-Check CORS settings in `app.py`:
-```python
-from flask_cors import CORS
-CORS(app)
-```
-
-Update API URL in `frontend/src/config.js`:
-```javascript
-export const API_BASE_URL = 'http://localhost:5000';
-```
-
-**Problem:** `npm start` port 3000 already in use
-
-Windows:
-```bash
-netstat -ano | findstr :3000
-taskkill /PID <PID> /F
-```
-
-Mac/Linux:
-```bash
-lsof -ti:3000 | xargs kill -9
-```
-
-Or use different port:
-```bash
-PORT=3001 npm start
-```
-
----
-
-#### 5. AWS/Cloud Deployment Issues
-
-**Problem:** Terraform `Error: InvalidClientTokenId`
-
-Verify AWS credentials:
-```bash
-aws sts get-caller-identity
-```
-
-Reconfigure AWS CLI:
-```bash
-aws configure
-```
-
-Check credentials file:
-```bash
-cat ~/.aws/credentials
-```
-
-**Problem:** Lambda function deployment fails
-
-Ensure IAM role has proper permissions: `AWSLambdaBasicExecutionRole` and custom policies for S3, GuardDuty.
-
-Check function logs:
-```bash
-aws logs tail /aws/lambda/poseidon-trident-security --follow
-```
-
-**Problem:** EC2 instance not accessible
-
-Check security group rules:
-```bash
-aws ec2 describe-security-groups --group-ids <sg-id>
-```
-
-Ensure port 22 (SSH) is open:
-```bash
-aws ec2 authorize-security-group-ingress \
-  --group-id <sg-id> \
-  --protocol tcp \
-  --port 22 \
-  --cidr 0.0.0.0/0
-```
-
-Check instance state:
-```bash
-aws ec2 describe-instances --instance-ids <instance-id>
-```
-
----
-
-#### 6. UI/GUI Issues
-
-**Problem:** UI doesn't launch or shows blank screen
-
-Check if trident.png exists:
-```bash
-ls -la trident.png
-```
-
-Install tkinter if missing:
-
-Ubuntu/Debian:
-```bash
-sudo apt-get install python3-tk
-```
-
-macOS:
-```bash
-brew install python-tk
-```
-
-Run with debug output:
-```bash
-python UI.py --debug
-```
-
-**Problem:** Login fails with correct credentials
-
-Default credentials: `admin/password` (SHA-256 hashed)
-
-Reset admin password:
-```bash
-python -c "import hashlib; print(hashlib.sha256('password'.encode()).hexdigest())"
-```
-
-Check logs:
-```bash
-tail -f user_activity.log
-```
-
----
-
-#### 7. Firewall/Network Issues
-
-**Problem:** Firewall rules not applying
-
-Note: `firewall.py` may be empty and require implementation.
-
-Check firewall rules:
-```bash
-cat firewall_rules.json
-```
-
-Verify firewall service status (Linux):
-```bash
-sudo ufw status
-sudo iptables -L
-```
-
----
-
-#### 8. Logging Issues
-
-**Problem:** Logs not being created
-
-Create logs directory:
-```bash
-mkdir -p logs/
-chmod 755 logs/
-```
-
-Verify logging config exists:
-```bash
-ls -la logging_config.yaml
-```
-
-Check log files:
-```bash
-tail -f logs/poseidon.log
-tail -f security.log
-```
-
----
-
-#### 9. Testing Issues
-
-**Problem:** Tests fail with import errors
-
-Install test dependencies:
-```bash
-pip install pytest pytest-cov
-```
-
-Run from project root:
-```bash
-cd /path/to/Poseidon-s-Trident
-pytest
-```
-
-Set PYTHONPATH if needed:
-```bash
-export PYTHONPATH="${PYTHONPATH}:$(pwd)"
-pytest
-```
-
-**Problem:** Specific test failures
-
-Run individual test with verbose output:
-```bash
-pytest tests/test_encryption.py -v
-```
-
-Show print statements:
-```bash
-pytest -s
-```
-
-Stop on first failure:
-```bash
-pytest -x
-```
-
----
-
-### Getting Help
-
-Check existing issues: [GitHub Issues](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/issues)
-
-When creating a new issue, include: OS version, Python version, full error message, steps to reproduce.
-
-Check logs:
-```bash
-cat logs/poseidon.log
-cat security.log
-docker-compose logs
-```
-
-Enable debug mode:
-```bash
-export DEBUG=True
-python app.py
-```
+Something else? Look through the [issues](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/issues) or open a new one with the error message and your versions of Python and your system.
 
 ---
 
 ## Contributing
 
-We welcome contributions from the community! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
+We welcome contributions from the community! [CONTRIBUTING.md](CONTRIBUTING.md) explains how to start. Found a security problem? Please follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
-### Quick Contribution Guide
-
-1. **Fork the repository**
-2. **Create a feature branch:**
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. **Make your changes and commit:**
-   ```bash
-   git add .
-   git commit -m "Add: your feature description"
-   ```
-4. **Run tests and linting:**
-   ```bash
-   pytest
-   black .
-   flake8 .
-   ```
-5. **Push to your fork:**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-6. **Create a Pull Request**
-
-### Development Setup
-
-Install dependencies:
 ```bash
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
+make install-dev frontend-install
+make frontend-build check
 ```
 
-Install pre-commit hooks:
-```bash
-pip install pre-commit
-pre-commit install
-```
-
-Run full test suite:
-```bash
-pytest --cov=. --cov-report=html
-```
-
-Generate documentation:
-```bash
-mkdocs serve
-```
-
-Visit http://localhost:8000
+`make` on its own lists everything else.
 
 ---
 
@@ -1082,36 +319,4 @@ Visit http://localhost:8000
 
 **Poseidon's Trident** is licensed under the MIT License. See the [LICENSE](LICENSE) file for more information.
 
-```
-MIT License
-
-Copyright (c) 2024 Cyber-Samurai-Group
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-```
-
----
-
-## Additional Resources
-
-- **Documentation:** [Read the Docs](https://poseidons-trident.readthedocs.io)
-- **GitHub Repository:** [Poseidon-s-Trident](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident)
-- **Issue Tracker:** [GitHub Issues](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/issues)
-- **Security Guidelines:** [SECURITY.md](SECURITY.md)
-- **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
-
----
-
-**⚡ Quick Links:**
-- [Quick Start](#quick-start-5-minutes)
-- [Docker Setup](#docker-compose-setup-recommended)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
+The logo is by Ashutosh Agarwal. The dashboard uses the fonts Marcellus and B612, which have the SIL Open Font License.
