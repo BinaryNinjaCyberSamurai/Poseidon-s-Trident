@@ -38,7 +38,10 @@ from logger import setup_logging
 from trident import Trident
 
 logger = logging.getLogger("poseidon.desktop")
-TRIDENT = Path(__file__).parent / "trident.png"
+# The same pictures of the logo that the browser shows. It is painted on black, so
+# whatever stands around it is black too.
+PICTURES = Path(__file__).parent / "frontend" / "public"
+PLATE = {"background": "#000000", "foreground": "#e8f2f3", "borderwidth": 0}
 
 NIGHT = {
     "ground": "#06222f",
@@ -102,10 +105,11 @@ class App(tk.Tk):
         self.heading = self.normal.copy()
         self.heading.configure(size=self.normal.actual("size") + 11)
 
-        self.picture = tk.PhotoImage(file=str(TRIDENT))
-        self.logo = self.picture.subsample(4, 4)
-        self.mark = self.picture.subsample(9, 9)
-        self.iconphoto(True, self.picture.subsample(3, 3))
+        self.pictures = {
+            name: tk.PhotoImage(file=str(PICTURES / f"{name}.png"))
+            for name in ("favicon", "logo-96", "logo-192", "logo-512")
+        }
+        self.iconphoto(True, self.pictures["favicon"], self.pictures["logo-192"])
 
         self.style = ttk.Style(self)
         self.style.theme_use("clam")
@@ -287,7 +291,7 @@ def explain(error: Exception | None) -> str:
 
 
 class Form(ttk.Frame):
-    """A centred form with the trident above it."""
+    """A form with the logo beside it."""
 
     title = ""
     intro = ""
@@ -296,9 +300,22 @@ class Form(ttk.Frame):
     def __init__(self, app: App):
         super().__init__(app)
         self.app = app
-        box = ttk.Frame(self)
+        # The picture is wider than its side, which only cuts off black margins.
+        side = tk.Frame(self, width=420, background=PLATE["background"])
+        side.pack(side="left", fill="y")
+        art = tk.Label(
+            side,
+            image=app.pictures["logo-512"],
+            text="Secure your digital waters",
+            compound="top",
+            font=app.heading,
+            **PLATE,
+        )
+        art.place(relx=0.5, rely=0.48, anchor="center")
+        right = ttk.Frame(self)
+        right.pack(side="left", fill="both", expand=True)
+        box = ttk.Frame(right)
         box.place(relx=0.5, rely=0.48, anchor="center", width=390)
-        ttk.Label(box, image=app.logo).pack(pady=(0, 14))
         ttk.Label(box, text=self.title, style="Heading.TLabel").pack()
         ttk.Label(
             box, text=self.intro, style="Muted.TLabel", wraplength=380, justify="center"
@@ -431,13 +448,16 @@ class Workspace(ttk.Frame):
         rail = ttk.Frame(self, style="Rail.TFrame", width=210)
         rail.pack(side="left", fill="y")
         rail.pack_propagate(False)
-        ttk.Label(
+        tk.Label(
             rail,
-            image=app.mark,
-            text="  Poseidon's\n  Trident",
+            image=app.pictures["logo-96"],
+            text="Poseidon's\nTrident",
             compound="left",
-            style="Rail.TLabel",
-        ).pack(anchor="w", padx=14, pady=(18, 14))
+            justify="left",
+            anchor="w",
+            font=app.bold,
+            **PLATE,
+        ).pack(fill="x", pady=(0, 10), ipady=6)
         for name, page in PAGES.items():
             if page.admin and app.user.role != "admin":
                 continue

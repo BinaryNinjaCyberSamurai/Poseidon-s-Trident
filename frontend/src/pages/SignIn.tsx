@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { ApiError, call, session as askSession } from '../api';
 import { Button, PasswordField, Problem, TextField } from '../components/ui';
 import { useAction } from '../hooks';
-import art from '../poseidon.webp';
+import logo from '../logo-large.webp';
 import type { Session } from '../types';
 
 function Gate({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
@@ -12,7 +12,7 @@ function Gate({ title, intro, children }: { title: string; intro: ReactNode; chi
   return (
     <div className="gate">
       <aside className="art" aria-label="Poseidon's Trident">
-        <img src={art} width="1000" height="1000" alt="Poseidon with his trident, behind a shield that carries a trident over waves" />
+        <img src={logo} width="1000" height="1000" alt="Poseidon with his trident, behind a shield that carries a trident over waves" />
         <p>Secure your digital waters</p>
       </aside>
       <main>

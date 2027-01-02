@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { call, get, readable, session as askSession } from './api';
-import { TridentMark } from './components/Trident';
 import { Button, Dialog, Problem } from './components/ui';
 import { duration } from './format';
 import { useRoute } from './hooks';
+import logo from './logo.webp';
 import { AccountPage } from './pages/Account';
 import { ActivityPage } from './pages/Activity';
 import { DataLossPage } from './pages/DataLoss';
@@ -176,14 +176,14 @@ function Frame({ session, onSignOut }: { session: Session; onSignOut: () => Prom
         </div>
       )}
       <div className="frame">
-        <header className="topbar">
+        <header className="topbar plate">
           <Brand />
           <Button small aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>
             Menu
           </Button>
         </header>
         <aside className={`rail ${open ? 'open' : ''}`} id="menu" aria-label="Menu">
-          <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', paddingRight: 16 }}>
+          <div className="plate">
             <Brand />
             {open && (
               <Button small onClick={() => setOpen(false)}>
@@ -224,7 +224,7 @@ function Frame({ session, onSignOut }: { session: Session; onSignOut: () => Prom
 function Brand() {
   return (
     <a className="brand" href="#overview">
-      <TridentMark />
+      <img src={logo} width="384" height="384" alt="" />
       <span>
         Poseidon's
         <br />

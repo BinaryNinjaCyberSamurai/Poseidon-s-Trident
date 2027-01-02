@@ -1,67 +1,61 @@
 import { useId } from 'react';
 import { useWidth } from '../hooks';
 
-const SHAPE =
-  'M321 36 390 92C364 113 342 130 342 160V212C342 246 386 250 399 227L426 190 398 163 437 128 480 168 441 209 431 203 403 238C396 252 424 258 481 238 456 292 410 320 354 320L321 356 288 320C232 320 186 292 161 238 218 258 246 252 239 238L211 203 201 209 162 168 205 128 244 163 216 190 243 227C256 250 300 246 300 212V160C300 130 278 113 252 92Z';
+const HEIGHT = 92;
 
-function Gold({ id }: { id: string }) {
-  return (
-    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stopColor="#f6f1a9" />
-      <stop offset=".55" stopColor="#e2cf66" />
-      <stop offset="1" stopColor="#bf9f3a" />
-    </linearGradient>
-  );
-}
-
-/** The project's trident, redrawn from trident.png so it stays sharp. */
-export function TridentMark() {
-  const gold = useId();
-  return (
-    <svg viewBox="141 18 360 360" aria-hidden="true">
-      <defs>
-        <Gold id={gold} />
-      </defs>
-      <path d={SHAPE} fill={`url(#${gold})`} stroke="#8f6d1f" strokeWidth="7" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/** Each prong is drawn around x = 0 as two bevelled faces. The light comes from the left. */
+const SPEAR = {
+  left: 'M0 2 L-12 36 L-5.5 31.5 V66 H0Z',
+  right: 'M0 2 L12 36 L5.5 31.5 V66 H0Z',
+};
+const HOOK = {
+  outer: 'M-15 9 C-9 20 -7 30 -7 42 V72 L0 65.5 V31 C-3 23 -8 15 -15 9Z',
+  inner: 'M-15 9 C-1 16 11 27 14 42 L6 37 V60 L0 65.5 V31 C-3 23 -8 15 -15 9Z',
+};
 
 /**
- * The same trident stretched across the page: a tine above each of the three
+ * The trident of the logo, as wide as the page: one prong for each of the three
  * columns below it, reaching up into the water of the depth sounder.
  */
 export function TridentHead() {
   const [box, width] = useWidth<HTMLDivElement>();
-  const gold = useId();
-  const height = 74;
-  const middle = width / 2;
-  const side = width / 3;
-  const left = middle - side;
-  const right = middle + side;
-  const blade = [
-    `M${left - 62} 40`,
-    `C${left - 30} 50 ${left - 12} 50 ${left} 46`,
-    `C${left + 60} 58 ${middle - 90} 55 ${middle - 5} 52`,
-    `H${middle + 5}`,
-    `C${middle + 90} 55 ${right - 60} 58 ${right} 46`,
-    `C${right + 12} 50 ${right + 30} 50 ${right + 62} 40`,
-    `C${right + 20} 64 ${middle + 120} 64 ${middle + 14} 64`,
-    `L${middle} 73 ${middle - 14} 64`,
-    `C${middle - 120} 64 ${left - 20} 64 ${left - 62} 40Z`,
-  ].join(' ');
+  const id = useId();
+  const middle = Math.round(width / 2);
+  const reach = Math.round(width / 3);
+  const light = `url(#${id}light)`;
+  const shade = `url(#${id}shade)`;
+
+  const top = `M${-reach - 7} 72 L${-reach + 6} 60 C${-reach / 2} 66 -70 63 -16 57 L0 66 16 57 C70 63 ${reach / 2} 66 ${reach - 6} 60 L${reach + 7} 72`;
+  const below = `C${reach / 2} 82 70 80 15 78 L6 84 0 91 -6 84 -15 78 C-70 80 ${-reach / 2} 82 ${-reach - 7} 72Z`;
+  const ridge = `M${-reach - 7} 72 C${-reach / 2} 74 -70 72 -12 68 L0 74 12 68 C70 72 ${reach / 2} 74 ${reach + 7} 72`;
+
   return (
     <div ref={box} className="head-of-trident" aria-hidden="true">
       {width > 0 && (
-        <svg width={width} height={height}>
+        <svg width={width} height={HEIGHT}>
           <defs>
-            <Gold id={gold} />
+            <linearGradient id={`${id}light`} x1="0" y1="0" x2="0" y2="70" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#ffffff" />
+              <stop offset="1" stopColor="#b9c1c6" />
+            </linearGradient>
+            <linearGradient id={`${id}shade`} x1="0" y1="0" x2="0" y2="90" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#a4adb3" />
+              <stop offset="1" stopColor="#434c52" />
+            </linearGradient>
           </defs>
-          <g fill={`url(#${gold})`} stroke="#8f6d1f" strokeWidth="1" strokeLinejoin="round">
-            <path d={`M${left - 2.5} 50V26L${left - 9} 18 ${left} 8 ${left + 9} 18 ${left + 2.5} 26V50Z`} />
-            <path d={`M${right - 2.5} 50V26L${right - 9} 18 ${right} 8 ${right + 9} 18 ${right + 2.5} 26V50Z`} />
-            <path d={`M${middle - 4} 56V24C${middle - 4} 18 ${middle - 14} 16 ${middle - 14} 13L${middle} 1 ${middle + 14} 13C${middle + 14} 16 ${middle + 4} 18 ${middle + 4} 24V56Z`} />
-            <path d={blade} />
+          <g transform={`translate(${middle})`} stroke="#0c1317" strokeWidth="1.2" strokeLinejoin="round">
+            <g transform={`translate(${-reach})`}>
+              <path d={HOOK.outer} fill={light} />
+              <path d={HOOK.inner} fill={shade} />
+            </g>
+            <g transform={`translate(${reach}) scale(-1 1)`}>
+              <path d={HOOK.outer} fill={shade} />
+              <path d={HOOK.inner} fill={light} />
+            </g>
+            <path d={SPEAR.left} fill={light} />
+            <path d={SPEAR.right} fill={shade} />
+            <path d={top + below} fill={light} />
+            <path d={ridge + below} fill={shade} />
           </g>
         </svg>
       )}

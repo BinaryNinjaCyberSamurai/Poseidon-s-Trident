@@ -7,7 +7,7 @@
 /*
  * Nautical charts set the rules here. Shallow water is tinted and the deepest
  * water has the page's own colour. Magenta and its neighbours are only ever
- * used for hazards. Gold belongs to the trident.
+ * used for hazards. Steel belongs to the trident, as in the logo.
  */
 :root {
   color-scheme: dark;
@@ -21,7 +21,6 @@
   --text: #e8f2f3;
   --muted: #a3c0ca;
   --link: #8fd6ea;
-  --gold: #e4c95f;
   --primary: #e8f2f3;
   --on-primary: #06222f;
   --low: #7dbfe0;
@@ -48,7 +47,6 @@
   --text: #0b2733;
   --muted: #47616d;
   --link: #0b5c80;
-  --gold: #a07c16;
   --primary: #0b2733;
   --on-primary: #ffffff;
   --low: #1f78a8;
@@ -76,7 +74,6 @@
     --text: #0b2733;
     --muted: #47616d;
     --link: #0b5c80;
-    --gold: #a07c16;
     --primary: #0b2733;
     --on-primary: #ffffff;
     --low: #1f78a8;
@@ -229,7 +226,7 @@ code {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: 20px 0 16px;
+  padding-bottom: 16px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
@@ -237,34 +234,41 @@ code {
   color: var(--rail-text);
 }
 
+/* The logo is painted on black, so whatever holds it is black in both themes. */
+.plate {
+  --raised: #16303a;
+  --edge: #6b98a7;
+  --text: #e8f2f3;
+  --link: #8fd6ea;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+  background: #000;
+  color: var(--text);
+}
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 20px 18px;
   color: var(--text);
-  font: 400 1.1rem/1.15 'Marcellus', Georgia, serif;
+  font: 400 1.3rem/1.15 'Marcellus', Georgia, serif;
   text-decoration: none;
 }
 
-.brand svg {
+/* The picture has wide black margins. Some of them can go to save space. */
+.brand img {
   flex: none;
-  width: 38px;
-  height: 38px;
-}
-
-:root[data-theme='day'] .brand svg {
-  filter: brightness(0.84) saturate(1.3);
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .brand svg {
-    filter: brightness(0.84) saturate(1.3);
-  }
+  width: 128px;
+  height: 120px;
+  margin-right: -11px;
+  object-fit: cover;
 }
 
 .rail nav {
   flex: 1;
+  padding-top: 10px;
 }
 
 .rail h2 {
@@ -277,7 +281,7 @@ code {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 20px;
+  padding: 5px 20px;
   color: inherit;
   font-size: 0.93rem;
   text-decoration: none;
@@ -868,8 +872,8 @@ td.actions {
 .head-of-trident {
   display: block;
   width: 100%;
-  height: 74px;
-  margin-top: 6px;
+  height: 92px;
+  margin-top: 2px;
 }
 
 .tines {
@@ -1165,8 +1169,8 @@ dialog .stack {
 
 .demo-bar {
   padding: 8px 20px;
-  background: #e4c95f;
-  color: #1b1503;
+  background: #0a5c66;
+  color: #fff;
   font-size: 0.87rem;
   text-align: center;
 }
@@ -1196,14 +1200,12 @@ dialog .stack {
 
   .topbar {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 16px;
-    background: var(--rail);
   }
 
-  .topbar .brand {
-    padding: 4px 0;
+  .brand img {
+    width: 84px;
+    height: 76px;
+    margin-right: -5px;
   }
 
   .rail {
