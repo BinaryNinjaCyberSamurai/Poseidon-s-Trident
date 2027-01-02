@@ -22,6 +22,16 @@ class NotifyError(RuntimeError):
     """A message couldn't be sent. Safe to show to people."""
 
 
+def own_name() -> str:
+    """Return the name this machine gives to the mail server.
+
+    By itself, Python asks the network for the full name first. That can take more
+    than 30 seconds on a Mac, for every email.
+    """
+    name = socket.gethostname()
+    return name if "." in name else "[127.0.0.1]"
+
+
 class Notifier:
     """Sends email through the SMTP server in the settings."""
 
@@ -50,15 +60,12 @@ class Notifier:
         message["Message-ID"] = make_msgid(domain="poseidons-trident.local")
         message.set_content(body)
         context = ssl.create_default_context()
+        place = (settings.smtp_host, settings.smtp_port, own_name())
         try:
             if settings.smtp_security == "ssl":
-                server = smtplib.SMTP_SSL(
-                    settings.smtp_host, settings.smtp_port, timeout=15, context=context
-                )
+                server = smtplib.SMTP_SSL(*place, timeout=15, context=context)
             else:
-                server = smtplib.SMTP(
-                    settings.smtp_host, settings.smtp_port, timeout=15
-                )
+                server = smtplib.SMTP(*place, timeout=15)
             with server:
                 if settings.smtp_security == "starttls":
                     server.starttls(context=context)

@@ -75,10 +75,7 @@ def timeline(engine, number):
 
 
 def wait_for(condition):
-    # Before it sends an email, Python looks up the full name of the machine. That
-    # alone takes several seconds on some Macs.
-    end = time.monotonic() + 30
-    while time.monotonic() < end:
+    for _ in range(100):
         if condition():
             return
         time.sleep(0.05)
@@ -109,6 +106,16 @@ def test_email_headers_cannot_be_injected(settings, mailbox):
     Notifier(settings).send("Hello\r\nBcc: everyone@b.example", "x")
     head = received[0].split("\r\n\r\n")[0]
     assert "\r\nBcc:" not in head
+
+
+def test_email_needs_no_name_lookup(settings, mailbox, monkeypatch):
+    # On some Macs, looking up the machine's full name takes more than 30 seconds.
+    lookups = []
+    monkeypatch.setattr("socket.getfqdn", lambda name="": lookups.append(name) or "x")
+    port, received = mailbox
+    use_mail(settings, port)
+    Notifier(settings).send("Hello", "x")
+    assert len(received) == 1 and not lookups
 
 
 def test_email_without_settings(settings):
