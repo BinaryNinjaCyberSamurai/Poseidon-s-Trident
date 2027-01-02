@@ -1,37 +1,75 @@
+"""AWS Lambda: check requests to an API Gateway with Trident's detection rules.
+
+Put it behind a route with a proxy integration. It answers 403 to requests that
+look like an attack and tells people through the SNS topic in ALERT_TOPIC_ARN.
+``make lambda-package`` builds the archive, which also holds ids.py and its rules.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+from pathlib import Path
+from urllib.parse import urlencode
+
 import boto3
 
+from ids import IDS, SEVERITIES, Alert, Event
+
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+RULES = IDS.from_config(Path(__file__).with_name("ids_config.yaml"))
+BLOCK_FROM = "medium"
+
+
+def inspect(event: dict) -> tuple[str, list[Alert]]:
+    """Return the visitor's address and the rules that the request sets off."""
+    identity = event.get("requestContext", {}).get("identity", {})
+    address = identity.get("sourceIp", "")
+    headers = {
+        key.lower(): value for key, value in (event.get("headers") or {}).items()
+    }
+    query = urlencode(event.get("queryStringParameters") or {})
+    request = (
+        f"{event.get('httpMethod', 'GET')} {event.get('path', '/')}?{query} "
+        f"{headers.get('user-agent', '')}"
+    )
+    return address, RULES.inspect(Event("http", request, address or None))
+
+
+def notify_security_team(address: str, alerts: list[Alert], client=None) -> bool:
+    """Send one message about everything that was found."""
+    topic = os.environ.get("ALERT_TOPIC_ARN", "")
+    if not topic:
+        return False
+    client = client or boto3.client("sns")
+    lines = [f"{alert.severity}: {alert.title}. {alert.detail}" for alert in alerts]
+    client.publish(
+        TopicArn=topic,
+        Subject=f"Blocked a request from {address}"[:100],
+        Message="\n".join(lines),
+    )
+    return True
+
+
 def lambda_handler(event, context):
-    # Extract relevant details from the event (e.g., IP address, user agent)
-    ip_address = event['requestContext']['identity']['sourceIp']
-    user_agent = event['headers']['User-Agent']
-
-    # Check if the access attempt is suspicious (e.g., multiple failed logins)
-    if is_suspicious(ip_address, user_agent):
-        # Banish the intruder (e.g., revoke IAM access keys, update security groups)
-        banish_ip(ip_address)
-        notify_security_team(ip_address)
-
-        return {
-            'statusCode': 200,
-            'body': 'Unauthorized access detected and blocked.'
-        }
-    else:
-        return {
-            'statusCode': 200,
-            'body': 'Access granted.'
-        }
-
-def is_suspicious(ip_address, user_agent):
-    # Implement your custom logic here (e.g., check against threat intelligence feeds)
-    # Return True if suspicious, False otherwise
-    return False
-
-def banish_ip(ip_address):
-    # Revoke IAM access keys, update security groups, or take other actions
-    # based on your security policies
-    pass
-
-def notify_security_team(ip_address):
-    # Send an SNS notification or Slack message to the security team
-    # Include details about the suspicious activity
-    pass
+    """Answer 403 to attacks and 200 to everything else."""
+    address, alerts = inspect(event)
+    serious = [
+        alert
+        for alert in alerts
+        if SEVERITIES.index(alert.severity) >= SEVERITIES.index(BLOCK_FROM)
+    ]
+    headers = {"Content-Type": "application/json"}
+    if not serious:
+        body = {"message": "Access granted."}
+        return {"statusCode": 200, "headers": headers, "body": json.dumps(body)}
+    logger.warning("Blocked %s: %s", address, [alert.rule_id for alert in serious])
+    try:
+        notify_security_team(address, serious)
+    except Exception:
+        logger.exception("The alert couldn't be sent")
+    body = {"message": "This request was blocked."}
+    return {"statusCode": 403, "headers": headers, "body": json.dumps(body)}

@@ -3,25 +3,191 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest]
+        python: ["3.12", "3.13", "3.14", "3.15"]
+        include:
+          - { system: windows-latest, python: "3.13" }
+          - { system: macos-latest, python: "3.13" }
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-      - name: Install dependencies
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - run: python -m pytest
+
+  checks:
+    name: Format, mistakes and risky code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: make install-dev
+      - run: make format-check lint
+      - run: pipx run --spec semgrep==1.189.0 semgrep scan --config .semgrep.yaml --error --metrics=off .
+
+  everything:
+    name: Dashboard, browser, desktop app and firewall
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: make frontend-install frontend-test frontend-build
+      - run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libtk8.6 nftables nmap xvfb
+      # These need a browser, a screen and root, so elsewhere they are skipped. Here
+      # that would hide a problem.
+      - name: Run every test and skip none
+        shell: bash # With this, a failing test also fails the step when tee follows it.
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest black flake8
-      - name: Lint
-        run: |
-          black --check .
-          flake8 .
-      - name: Test
-        run: pytest
+          sudo env "PATH=$PATH" "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" \
+            xvfb-run --auto-servernum python -m pytest | tee results.txt
+          ! grep SKIPPED results.txt
+
+  databases:
+    name: PostgreSQL and MariaDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: trident, POSTGRES_PASSWORD: secret, POSTGRES_DB: test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready --username trident --dbname test"
+          --health-interval 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_USER: trident
+          MARIADB_PASSWORD: secret
+          MARIADB_DATABASE: test
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - run: python -m pytest
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://trident:secret@127.0.0.1:5432/test
+      - run: python -m pytest
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://trident:secret@127.0.0.1:3306/test?charset=utf8mb4
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose up --build --detach --wait --wait-timeout 120
+      - run: python3 tests/container_check.py
+      - if: failure()
+        run: docker compose logs
+      - name: Look for known problems in the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: poseidons-trident
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: 1
+
+  aws:
+    name: Terraform files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform init -backend=false
+      - run: make terraform-validate
+
+  # Off until somebody sets the repository variable PUBLISH_DEMO to true and chooses
+  # "GitHub Actions" as the source under Settings > Pages.
+  demo:
+    name: Publish the demo
+    needs: [python, checks, everything, databases, container, aws]
+    if: github.ref == 'refs/heads/main' && vars.PUBLISH_DEMO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build:demo
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: frontend/build-demo
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

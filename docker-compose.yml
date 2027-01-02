@@ -1,21 +1,30 @@
-version: '3'
+# docker compose up --build
+#
+# Then open the link that "docker compose logs webserver" shows.
+
 services:
   webserver:
     build: .
+    image: poseidons-trident
+    restart: unless-stopped
     ports:
-      - "80:80"
-    networks:
-      - my_network
+      # Only this computer can reach it. To open it to your network, set
+      # TRIDENT_BIND=0.0.0.0 and put it behind HTTPS.
+      - "${TRIDENT_BIND:-127.0.0.1}:${TRIDENT_PORT:-80}:8080"
     environment:
-      - SECRET_KEY=mysecretkey
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - trident-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
-networks:
-  my_network:
-    driver: bridge
-    aliases:
-      - webserver
+volumes:
+  trident-data:

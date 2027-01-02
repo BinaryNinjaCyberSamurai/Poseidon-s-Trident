@@ -1,39 +1,34 @@
 variable "region" {
-  description = "AWS region to deploy resources"
+  description = "The AWS region to use."
   type        = string
   default     = "us-east-1"
-
-  validation {
-    condition = contains([
-      "us-east-1", "us-east-2", "us-west-1", "us-west-2",
-      "af-south-1", "ap-east-1", "ap-south-1", "ap-south-2",
-      "ap-southeast-1", "ap-southeast-2", "ap-southeast-3", "ap-southeast-4",
-      "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
-      "ca-central-1", "ca-west-1",
-      "eu-central-1", "eu-central-2", "eu-west-1", "eu-west-2", "eu-west-3",
-      "eu-north-1", "eu-south-1", "eu-south-2",
-      "il-central-1", "mx-central-1",
-      "me-south-1", "me-central-1",
-      "sa-east-1",
-      "us-gov-east-1", "us-gov-west-1"
-    ], var.region)
-
-    error_message = "Invalid region."
-  }
 }
 
 variable "instance_type" {
-  description = "The type of instance to deploy"
-  default     = "t2.micro"
+  description = "The size of the machine, with 2 GB of memory or more. Changing between Intel (t3) and ARM (t4g) later replaces the machine and its data."
+  type        = string
+  default     = "t3.small"
+}
+
+variable "trident_version" {
+  description = "The branch or tag of Poseidon's Trident to install."
+  type        = string
+  default     = "main"
 
   validation {
-    condition = contains([
-      "t2.micro", "t2.small",
-      "t3.micro", "t3.small", "t3.medium",
-      "t4g.micro", "t4g.small", "t4g.medium",
-      "m5.large", "m5.xlarge"
-    ], var.instance_type)
-
-    error_message = "Invalid instance type."
+    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9._/-]*$", var.trident_version))
+    error_message = "Use the name of a branch or tag."
   }
+}
+
+variable "alert_email" {
+  description = "Who gets an email when the machine has a problem or GuardDuty finds something. AWS asks them to confirm first."
+  type        = string
+  default     = ""
+}
+
+variable "turn_on_guardduty" {
+  description = "Turn on Amazon GuardDuty in this region. Leave it off if the account already uses it."
+  type        = bool
+  default     = false
 }

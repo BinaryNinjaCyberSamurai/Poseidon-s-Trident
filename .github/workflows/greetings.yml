@@ -1,16 +1,21 @@
 name: Greetings
 
-on: [pull_request_target, issues]
+on:
+  pull_request_target:
+    types: [opened]
+  issues:
+    types: [opened]
 
+permissions:
+  issues: write
+  pull-requests: write
+
+# This never runs code from the pull request, so it is safe to let it write.
 jobs:
   greeting:
     runs-on: ubuntu-latest
-    permissions:
-      issues: write
-      pull-requests: write
     steps:
-    - uses: actions/first-interaction@v1
-      with:
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
-        issue-message: "Welcome to Cyber-Samurai-Group"
-        pr-message: "Wait for Simar to reach out to you"
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
+        with:
+          issue_message: Welcome to Cyber-Samurai-Group
+          pr_message: Wait for Simar to reach out to you

@@ -1,62 +1,27 @@
-*Poseidon’s Trident Security Guidelines*
+# Security
 
-1. Table of Contents
-2. Introduction
-3. Threat Detection
-4. Protection Strategies
-5. Incident Response
-6. Best Practices
-7. Contributing
-8. License
+As guardians of digital realms, we want to hear about every crack in the trident before anybody else does.
 
-*Introduction*
+## Report a vulnerability
 
-Welcome to Poseidon’s Trident! As guardians of digital realms, we wield the power of the sea god’s trident to secure networks and cloud infrastructures. This document outlines security practices, guidelines, and recommendations to fortify our software against malevolent forces.
+Please don't open a public issue. Use the **Security** tab of this repository and choose **Report a vulnerability**, which only the maintainers can read. If you don't see that button, open an issue that asks for a private way to reach us and leaves out the details.
 
-*Threat Detection*
+Tell us what you found, how to repeat it and which version you used. The newest version on `main` is the one that gets fixes.
 
-1. Advanced Threat Intelligence
-Real-time Feeds: Integrate threat intelligence feeds to stay informed about emerging risks.
-Behavioral Analytics: Employ machine learning algorithms to detect anomalies and suspicious activities.
-Signature-based Detection: Regularly update signatures for known threats.
-2. Dynamic Firewall Rules
-Adaptability: Continuously adjust firewall rules based on evolving threat landscapes.
-Whitelisting and Blacklisting: Maintain strict control over allowed and denied traffic.
-Intrusion Detection Systems (IDS): Deploy IDS to monitor network traffic for signs of intrusion.
+## How Trident protects itself
 
-*Protection Strategies*
-1. Encryption and Data Privacy
-End-to-End Encryption: Encrypt data at rest and in transit.
-Key Management: Implement robust key management practices.
-Data Loss Prevention (DLP): Identify and prevent sensitive data leaks.
-2. Access Control
-Least Privilege Principle: Limit access rights to the minimum necessary.
-Multi-factor Authentication (MFA): Enforce MFA for critical systems.
-Role-based Access Control (RBAC): Assign permissions based on roles.
-3. Secure Coding Practices
-Input Validation: Sanitize user inputs to prevent injection attacks.
-Secure APIs: Validate API requests and responses.
-Security Libraries: Leverage trusted security libraries.
+- **No default accounts.** A link that works once creates the first admin.
+- **Passwords** are stored as Argon2id hashes. Guessing is slowed down and then blocked. The dashboard and the API both support two-factor sign-in with one-time codes, and each code works once.
+- **Sessions** use cookies that scripts can't read and other sites can't send, plus a token against forged requests. They end after 15 minutes without activity. API tokens can be limited to sending events and stop working as soon as you delete them.
+- **Pages** have a strict Content-Security-Policy and load nothing from other servers.
+- **Stored secrets**, such as the keys for two-factor sign-in, are encrypted with a key in `data/secret.key`. Logs leave out passwords and tokens.
+- **The activity log** is a chain of signatures. Changing, adding or removing a line breaks every signature after it, and the *Activity log* page shows where. Cutting off the newest lines is the one change it can't show, so download the log regularly.
+- **Scans** only reach this machine unless you list others in `SCAN_ALLOWED_TARGETS`, and lists of addresses are only downloaded over HTTPS from public servers.
+- **The container** runs without root, without extra privileges and with a read-only file system.
 
-*Incident Response*
-1. Incident Handling
-Playbooks: Develop incident response playbooks for common scenarios.
-Automated Responses: Set up automated actions for specific events.
-Forensic Analysis: Maintain detailed logs for post-incident investigations.
-2. Recovery and Resilience
-Backup and Restore: Regularly back up critical data.
-Disaster Recovery Plan: Define procedures for system recovery.
-Business Continuity: Ensure minimal disruption during incidents.
+## Run it safely
 
-*Best Practices*
-Regular Audits: Conduct security audits and vulnerability assessments.
-Patch Management: Stay up-to-date with security patches.
-Security Awareness Training: Educate team members about security best practices.
-
-*Contributing*
-
-We welcome contributions from the security community. Please follow our CONTRIBUTING.md guidelines.
-
-*License*
-
-Poseidon’s Trident is released under the MIT License.
+- Trident only answers on your own computer until you change `HOST` or `TRIDENT_BIND`. Use HTTPS when you do, with `python server.py` or a reverse proxy, and tell it about the proxy with `TRUSTED_PROXIES`.
+- Keep `data/secret.key` and your backups private. Whoever has the key and the database can make API tokens and read the keys for two-factor sign-in.
+- Turn on two-factor sign-in for every admin. The overview counts the ones who have it.
+- Somebody with full access to the machine can read `data/secret.key` and rewrite the activity log. Copy the events to another place, such as AWS CloudWatch, if that matters to you.

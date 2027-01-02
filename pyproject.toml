@@ -1,66 +1,39 @@
-[build-system]
-requires = ["setuptools>=45", "wheel"]
-build-backend = "setuptools.build_meta"
+# Trident runs from its own folder (python start.py), so there is nothing to build
+# or publish here: only facts about the project and settings for its tools.
 
 [project]
-name = "Poseidon-s-Trident"
-version = "1.0.0"
-description = "Poseidon's Trident is a comprehensive cybersecurity framework built around three core principles - threat detection, protection, and response. "
-requires-python = ">=3.8"
-dependencies = [
-    "flask",
-    "flask-cors",
-    "scikit-learn",
-    "boto3",
-    "sqlalchemy",
-    "cryptography",
-    "pyyaml",
-]
+name = "poseidons-trident"
+version = "2.0.0"
+description = "Detect attacks, block them and keep the record."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["dependencies"]
+
+[project.urls]
+Source = "https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident"
+Issues = "https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/issues"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = []
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
 
 [tool.black]
 line-length = 88
-target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | venv
-  | env
-  | build
-  | dist
-  | frontend
-  | node_modules
-)/
-'''
+target-version = ["py312", "py313", "py314"]
 
 [tool.pytest.ini_options]
-minversion = "6.0"
-addopts = [
-    "-ra",
-    "-q",
-    "--strict-markers",
-    "--strict-config",
-    "--cov=.",
-    "--cov-report=term-missing",
-]
-testpaths = [
-    "tests",
-    "test",
-]
-python_files = ["test_*.py", "*_test.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
+minversion = "8.0"
+addopts = ["-ra", "-q", "--strict-markers", "--strict-config"]
+testpaths = ["tests"]
 
-[tool.flake8]
-max-line-length = 88
-extend-ignore = ["E203", "E266", "W503", "E501"]
-exclude = [".git", "__pycache__", ".venv", "venv", "env", "build", "dist", "frontend", "node_modules"]
-max-complexity = 10
-per-file-ignores = [
-    "__init__.py:F401",
-]
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", "tools/*", ".venv/*", "start.py"]

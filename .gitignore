@@ -1,0 +1,26 @@
+# Made while running
+data/
+logs/
+*.log
+!samples/*.log
+*.db
+.env
+config.json
+firewall_rules.json
+
+# Made while developing
+.venv/
+venv/
+build/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+*.zip
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars

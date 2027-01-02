@@ -1,27 +1,24 @@
-# This workflow warns and then closes issues and PRs that have had no activity for a specified amount of time.
-#
-# You can adjust the behavior by modifying this file.
-# For more information, see:
-# https://github.com/actions/stale
 name: Mark stale issues and pull requests
 
 on:
   schedule:
-  - cron: '45 16 * * *'
+    - cron: "45 16 * * *"
+
+permissions:
+  issues: write
+  pull-requests: write
 
 jobs:
   stale:
-
     runs-on: ubuntu-latest
-    permissions:
-      issues: write
-      pull-requests: write
-
     steps:
-    - uses: actions/stale@v5
-      with:
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
-        stale-issue-message: 'Stale issue message'
-        stale-pr-message: 'Stale pull request message'
-        stale-issue-label: 'no-issue-activity'
-        stale-pr-label: 'no-pr-activity'
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          stale-issue-message: >-
+            Nothing has happened here for 60 days. If this still matters, leave a
+            comment. Otherwise it closes in a week.
+          stale-pr-message: >-
+            Nothing has happened here for 60 days. If you are still working on this,
+            leave a comment. Otherwise it closes in a week.
+          stale-issue-label: no-issue-activity
+          stale-pr-label: no-pr-activity

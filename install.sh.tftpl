@@ -1,0 +1,35 @@
+#!/bin/bash
+# Runs once, when the machine starts for the first time. Terraform fills in the
+# settings. The log is in /var/log/cloud-init-output.log.
+set -euo pipefail
+
+dnf install -y docker git
+systemctl enable --now docker
+
+cat > /usr/local/bin/update-trident <<'SCRIPT'
+#!/bin/bash
+# Install the newest Poseidon's Trident and keep the data:
+#
+#     sudo update-trident [branch or tag]
+set -euo pipefail
+version="$${1:-${version}}"
+
+rm -rf /opt/trident
+git clone --quiet --depth 1 --branch "$version" \
+  https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident.git /opt/trident
+docker build --tag poseidons-trident /opt/trident
+docker rm --force trident 2>/dev/null || true
+docker run --detach --name trident --restart unless-stopped \
+  --publish 127.0.0.1:8080:8080 \
+  --volume trident-data:/data \
+  --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges \
+  --env PUBLIC_URL=http://localhost:8080 \
+  --env CLOUDWATCH_LOG_GROUP='${log_group}' \
+  --env AWS_REGION='${region}' \
+  poseidons-trident
+docker image prune --force
+SCRIPT
+chmod +x /usr/local/bin/update-trident
+
+/usr/local/bin/update-trident
