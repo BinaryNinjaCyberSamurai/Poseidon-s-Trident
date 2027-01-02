@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { call } from '../api';
-import { Button, Empty, PageHead, Problem, Ready, Switch, TextField, Time } from '../components/ui';
+import { Button, Empty, PageHead, Problem, Ready, Scroll, Switch, TextField, Time } from '../components/ui';
 import { count, number } from '../format';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
@@ -112,7 +112,7 @@ function Lists({ data, set, reload }: { data: Intel; set: (data: Intel) => void;
         <h2>Public lists</h2>
         <p>Free lists, kept up to date by others. Trident downloads the ones you turn on once a day.</p>
         <Problem>{change.error}</Problem>
-        <div className="scroll">
+        <Scroll>
           <table className="fold">
             <thead>
               <tr>
@@ -147,7 +147,7 @@ function Lists({ data, set, reload }: { data: Intel; set: (data: Intel) => void;
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       </section>
 
       <div className="split gap">
@@ -162,8 +162,8 @@ function Lists({ data, set, reload }: { data: Intel; set: (data: Intel) => void;
                 : 'This machine has no connections to other machines right now.')}
           </p>
           {data.connections.length > 0 && (
-            <div className="scroll">
-              <table>
+            <Scroll>
+              <table className="wrap">
                 <thead>
                   <tr>
                     <th>Program</th>
@@ -182,7 +182,7 @@ function Lists({ data, set, reload }: { data: Intel; set: (data: Intel) => void;
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Scroll>
           )}
         </section>
         <section>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { call } from '../api';
 import { Severity } from '../components/Severity';
-import { Button, Choice, Dialog, Field, PageHead, Problem, Ready, Time } from '../components/ui';
+import { Button, Choice, Dialog, Field, PageHead, Problem, Ready, Scroll, Time } from '../components/ui';
 import { count, until } from '../format';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
@@ -104,7 +104,7 @@ function Loaded({ data, onChange }: { data: Incident; onChange: (incident: Incid
           {data.events.length > 0 && (
             <section>
               <h2>Events</h2>
-              <div className="scroll">
+              <Scroll>
                 <table>
                   <thead>
                     <tr>
@@ -125,7 +125,7 @@ function Loaded({ data, onChange }: { data: Incident; onChange: (incident: Incid
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Scroll>
             </section>
           )}
         </div>

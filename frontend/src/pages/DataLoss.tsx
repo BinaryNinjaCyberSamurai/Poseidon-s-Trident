@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { call, fileForm, type Body } from '../api';
 import { Severity } from '../components/Severity';
-import { Button, Copy, Empty, Field, FileDrop, PageHead, Problem } from '../components/ui';
+import { Button, Copy, Empty, Field, FileDrop, PageHead, Problem, Scroll } from '../components/ui';
 import { count } from '../format';
 import { useAction } from '../hooks';
 import type { DlpReport } from '../types';
@@ -65,7 +65,7 @@ export function DataLossPage() {
               <>
                 <h2>{count(report.matches.length, 'thing')} to take out first</h2>
                 <p>{report.name && `In ${report.name}.`}</p>
-                <div className="scroll">
+                <Scroll>
                   <table>
                     <thead>
                       <tr>
@@ -89,7 +89,7 @@ export function DataLossPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Scroll>
                 <div className="row" style={{ margin: '24px 0 10px', justifyContent: 'space-between' }}>
                   <h3>Safe copy</h3>
                   <Copy text={report.redacted} label="Copy text" />

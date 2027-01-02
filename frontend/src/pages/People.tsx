@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { call } from '../api';
-import { Button, Choice, Confirm, Copy, Dialog, PageHead, Problem, Ready, TextField, Time } from '../components/ui';
+import { Button, Choice, Confirm, Copy, Dialog, PageHead, Problem, Ready, Scroll, TextField, Time } from '../components/ui';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
 import type { Account } from '../types';
@@ -23,7 +23,7 @@ export function PeoplePage() {
       </PageHead>
       <Ready source={users}>
         {(data) => (
-          <div className="scroll">
+          <Scroll>
             <table className="fold">
               <thead>
                 <tr>
@@ -62,7 +62,7 @@ export function PeoplePage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
         )}
       </Ready>
       {adding && <Add onClose={() => setAdding(false)} onChange={users.reload} />}

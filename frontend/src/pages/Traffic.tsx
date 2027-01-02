@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { call, fileForm, type Body } from '../api';
 import { Severity } from '../components/Severity';
-import { Button, Choice, Empty, FileDrop, PageHead, Problem, Ready, Time } from '../components/ui';
+import { Button, Choice, Empty, FileDrop, PageHead, Problem, Ready, Scroll, Time } from '../components/ui';
 import { bytes, count, number, percent } from '../format';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
@@ -198,7 +198,7 @@ function HowItDecides() {
                   ' The scores below come from that same kind of traffic, so expect lower ones on a real network. Set TRAINING_DATA to your own labelled traffic to fit the model to your network.'}
               </p>
               <div className="split">
-                <div className="scroll">
+                <Scroll>
                   <table>
                     <caption className="hidden">How well each kind of traffic was recognised</caption>
                     <thead>
@@ -218,7 +218,7 @@ function HowItDecides() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Scroll>
                 <figure>
                   <figcaption className="muted" style={{ marginBottom: 10 }}>
                     What the model pays most attention to

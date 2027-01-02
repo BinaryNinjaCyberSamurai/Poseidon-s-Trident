@@ -2,7 +2,7 @@ import { EchoSounder } from '../components/EchoSounder';
 import { Severity } from '../components/Severity';
 import { Spark } from '../components/Spark';
 import { TridentHead } from '../components/Trident';
-import { PageHead, Ready, Time } from '../components/ui';
+import { PageHead, Ready, Scroll, Time } from '../components/ui';
 import { ago, bytes, count, duration, number } from '../format';
 import { useData } from '../hooks';
 import { useSession } from '../session';
@@ -100,7 +100,7 @@ function Loaded({ data }: { data: Overview }) {
       {data.active.length > 0 && (
         <section>
           <h2>Active incidents</h2>
-          <div className="scroll">
+          <Scroll>
             <table className="fold">
               <thead>
                 <tr>
@@ -135,7 +135,7 @@ function Loaded({ data }: { data: Overview }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           {data.active.length > 6 && (
             <p style={{ marginTop: 12 }}>
               <a href="#incidents">See all {number(data.active.length)}</a>
