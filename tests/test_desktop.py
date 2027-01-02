@@ -1,6 +1,8 @@
 """The desktop app. Needs a display; CI provides a virtual one."""
 
+import gc
 import time
+import weakref
 
 import pytest
 
@@ -18,8 +20,12 @@ def app(engine):
         window = App(engine)
     except tkinter.TclError as error:
         pytest.skip(f"no display: {error}")
-    yield window
+    # The test only borrows the window, so that it is really gone afterwards. Tk has to
+    # be cleaned up in this thread. In any other one it waits, and can even crash.
+    yield weakref.proxy(window)
     window.destroy()
+    del window
+    gc.collect()
 
 
 def wait(app, condition):
