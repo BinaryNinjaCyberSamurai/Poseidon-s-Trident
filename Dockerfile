@@ -12,7 +12,7 @@ COPY requirements*.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --target /packages \
     -r requirements.txt -r requirements-aws.txt -r requirements-databases.txt
 
-# What runs
+# What runs. pip and the older libraries inside it aren't needed here any more.
 FROM python:3.13-slim
 LABEL org.opencontainers.image.title="Poseidon's Trident" \
       org.opencontainers.image.description="Detect attacks, block them and keep the record" \
@@ -22,6 +22,7 @@ RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends nmap \
     && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall --yes --root-user-action=ignore pip \
     && useradd --uid 10001 --home-dir /data --shell /usr/sbin/nologin trident \
     && mkdir -p /data \
     && chown trident:trident /data

@@ -75,7 +75,10 @@ def timeline(engine, number):
 
 
 def wait_for(condition):
-    for _ in range(100):
+    # Before it sends an email, Python looks up the full name of the machine. That
+    # alone takes several seconds on some Macs.
+    end = time.monotonic() + 30
+    while time.monotonic() < end:
         if condition():
             return
         time.sleep(0.05)
