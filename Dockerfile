@@ -1,5 +1,5 @@
 # The web dashboard
-FROM node:24-alpine AS dashboard
+FROM node:26-alpine AS dashboard
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
