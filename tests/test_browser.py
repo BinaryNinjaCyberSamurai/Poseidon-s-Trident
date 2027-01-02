@@ -183,7 +183,8 @@ def test_wide_tables_scroll_with_the_keyboard(page, address, engine):
     page.evaluate("document.querySelector('.scroll').style.width = '300px'")
     table.focus()
     page.keyboard.press("ArrowRight")
-    page.wait_for_function("document.activeElement.scrollLeft > 0")
+    page.wait_for_timeout(500)
+    assert page.evaluate("document.activeElement.scrollLeft") > 0
 
 
 @pytest.mark.skipif(not AXE.exists(), reason="axe-core isn't installed")
