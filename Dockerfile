@@ -7,13 +7,13 @@ COPY frontend/ ./
 RUN npm run build
 
 # The Python packages
-FROM python:3.13-slim AS packages
+FROM python:3.15-slim AS packages
 COPY requirements*.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --target /packages \
     -r requirements.txt -r requirements-aws.txt -r requirements-databases.txt
 
 # What runs. pip and the older libraries inside it aren't needed here any more.
-FROM python:3.13-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.title="Poseidon's Trident" \
       org.opencontainers.image.description="Detect attacks, block them and keep the record" \
       org.opencontainers.image.source="https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident" \
