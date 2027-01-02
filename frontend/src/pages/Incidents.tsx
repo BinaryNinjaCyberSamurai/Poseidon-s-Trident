@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { call } from '../api';
 import { Severity } from '../components/Severity';
-import { Button, Choice, Dialog, Empty, Field, PageHead, Problem, Ready, Tabs, TextField, Time } from '../components/ui';
+import { Button, Choice, Dialog, Empty, Field, PageHead, Problem, Ready, Scroll, Tabs, TextField, Time } from '../components/ui';
 import { number } from '../format';
 import { useAction, useData } from '../hooks';
 import type { IncidentRow, Severity as Level, Status } from '../types';
@@ -60,7 +60,7 @@ export function IncidentsPage() {
 
 function IncidentTable({ rows }: { rows: IncidentRow[] }) {
   return (
-    <div className="scroll">
+    <Scroll>
       <table className="fold">
         <thead>
           <tr>
@@ -97,7 +97,7 @@ function IncidentTable({ rows }: { rows: IncidentRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </Scroll>
   );
 }
 

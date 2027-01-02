@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { download, get } from '../api';
-import { Button, PageHead, Problem, Ready, Time } from '../components/ui';
+import { Button, PageHead, Problem, Ready, Scroll, Time } from '../components/ui';
 import { count } from '../format';
 import { useAction, useData } from '../hooks';
 import type { Activity } from '../types';
@@ -61,7 +61,7 @@ export function ActivityPage() {
           const following = next === undefined ? data.next : next;
           return (
             <>
-              <div className="scroll">
+              <Scroll>
                 <table className="fold">
                   <thead>
                     <tr>
@@ -91,7 +91,7 @@ export function ActivityPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Scroll>
               <Problem>{more.error}</Problem>
               {following && (
                 <p style={{ marginTop: 16 }}>

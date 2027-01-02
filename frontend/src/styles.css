@@ -681,6 +681,10 @@ textarea.input {
   overflow-x: auto;
 }
 
+table.wrap td {
+  overflow-wrap: anywhere;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

@@ -236,6 +236,23 @@ export function Ready<T>({ source, children }: { source: Loaded<T>; children: (d
   );
 }
 
+/** Holds a wide table. When it doesn't fit, the keyboard can scroll it too. */
+export function Scroll({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const element = box.current!;
+    const watcher = new ResizeObserver(() => setWide(element.scrollWidth > element.clientWidth));
+    for (const part of [element, ...element.children]) watcher.observe(part);
+    return () => watcher.disconnect();
+  }, []);
+  return (
+    <div ref={box} className="scroll" {...(wide && { tabIndex: 0, role: 'region', 'aria-label': 'Scrolls sideways' })}>
+      {children}
+    </div>
+  );
+}
+
 export function Time({ at, relative }: { at: string; relative?: boolean }) {
   return (
     <time dateTime={at} title={fullTime(at)} className="nowrap">

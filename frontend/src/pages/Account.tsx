@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { call } from '../api';
-import { Button, Choice, Copy, Dialog, PageHead, PasswordField, Problem, Ready, TextField, Time } from '../components/ui';
+import { Button, Choice, Copy, Dialog, PageHead, PasswordField, Problem, Ready, Scroll, TextField, Time } from '../components/ui';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
 import type { Tokens } from '../types';
@@ -203,7 +203,7 @@ function ApiTokens() {
         {(data) => (
           <>
             {data.tokens.length > 0 && (
-              <div className="scroll">
+              <Scroll>
                 <table className="fold">
                   <thead>
                     <tr>
@@ -234,7 +234,7 @@ function ApiTokens() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </Scroll>
             )}
             <form
               className="stack"

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { call, fileForm, get, type Body } from '../api';
 import { Severity } from '../components/Severity';
-import { Button, Empty, FileDrop, PageHead, Problem, Ready, Switch, Tabs, Time } from '../components/ui';
+import { Button, Empty, FileDrop, PageHead, Problem, Ready, Scroll, Switch, Tabs, Time } from '../components/ui';
 import { count, number } from '../format';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
@@ -60,7 +60,7 @@ function Events() {
         }
         return (
           <>
-            <div className="scroll">
+            <Scroll>
               <table className="fold">
                 <thead>
                   <tr>
@@ -96,7 +96,7 @@ function Events() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Scroll>
             <Problem>{more.error}</Problem>
             {following && (
               <p style={{ marginTop: 16 }}>
@@ -123,7 +123,7 @@ function RuleList() {
       {(data) => (
         <>
           <Problem>{change.error}</Problem>
-          <div className="scroll">
+          <Scroll>
             <table className="fold">
               <thead>
                 <tr>
@@ -159,7 +159,7 @@ function RuleList() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Scroll>
           <section>
             <h2>Watched log files</h2>
             <p>Add files under “watch” in ids_config.yaml and restart Trident. New lines are checked within seconds.</p>
@@ -212,7 +212,7 @@ function CheckLog() {
             {report.recognised < report.lines && ` ${number(report.lines - report.recognised)} were in a format Trident doesn't know, so only their text was checked.`}
           </p>
           {report.alerts.length > 0 && (
-            <div className="scroll">
+            <Scroll>
               <table className="fold">
                 <thead>
                   <tr>
@@ -244,7 +244,7 @@ function CheckLog() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Scroll>
           )}
         </section>
       )}

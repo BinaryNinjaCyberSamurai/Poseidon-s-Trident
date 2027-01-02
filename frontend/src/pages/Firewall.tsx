@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { call } from '../api';
-import { Button, Choice, Confirm, Copy, Empty, PageHead, Problem, Ready, TextField, Time } from '../components/ui';
+import { Button, Choice, Confirm, Copy, Empty, PageHead, Problem, Ready, Scroll, TextField, Time } from '../components/ui';
 import { until } from '../format';
 import { useAction, useData } from '../hooks';
 import { useSession } from '../session';
@@ -29,7 +29,7 @@ function Loaded({ data, set }: { data: FirewallState; set: (data: FirewallState)
           <h2>Rules</h2>
           <Problem>{remove.error}</Problem>
           {data.rules.length ? (
-            <div className="scroll">
+            <Scroll>
               <table className="fold">
                 <thead>
                   <tr>
@@ -60,7 +60,7 @@ function Loaded({ data, set }: { data: FirewallState; set: (data: FirewallState)
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Scroll>
           ) : (
             <Empty title="No rules yet">
               <p>Without rules, every connection would be refused. Start with the ports your services need, such as TCP 443 for a website.</p>
@@ -258,7 +258,7 @@ function Blocked({ data, set }: { data: FirewallState; set: (data: FirewallState
       <p>Trident adds attackers here by itself. They can't reach this dashboard or its API.</p>
       <Problem>{unblock.error}</Problem>
       {data.blocked.length > 0 ? (
-        <div className="scroll">
+        <Scroll>
           <table className="fold">
             <thead>
               <tr>
@@ -297,7 +297,7 @@ function Blocked({ data, set }: { data: FirewallState; set: (data: FirewallState
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       ) : (
         <Empty title="Nobody is blocked" />
       )}

@@ -171,10 +171,32 @@ def test_tools(page, address, engine, tmp_path):
     )
 
 
+def test_wide_tables_scroll_with_the_keyboard(page, address, engine):
+    engine.accounts.create("captain", PASSWORD, role="admin")
+    engine.report(Event("http", "GET /?id=1' OR '1'='1", "203.0.113.5"))
+    sign_in(page, address)
+    heading(page, "One incident")
+    page.goto(f"{address}/#incidents")
+    page.get_by_role("link", name="SQL injection attempt").wait_for()
+    table = page.get_by_role("region", name="Scrolls sideways")
+    assert table.count() == 0
+    page.evaluate("document.querySelector('.scroll').style.width = '300px'")
+    table.focus()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("document.activeElement.scrollLeft > 0")
+
+
 @pytest.mark.skipif(not AXE.exists(), reason="axe-core isn't installed")
 @pytest.mark.parametrize("theme", ["dark", "light"])
-def test_everyone_can_use_it(chrome, address, engine, theme):
+def test_everyone_can_use_it(chrome, address, engine, theme, monkeypatch):
     """Check every page with axe, on a desktop and on the narrowest phone."""
+    connection = {
+        "listening": False,
+        "remote_address": "2001:db8:1234:5678:9abc:def0:1234:5678",
+        "remote_port": 50443,
+        "program": "a-background-service-with-a-rather-long-name",
+    }
+    monkeypatch.setattr(engine.monitor, "connections", lambda: [connection])
     engine.accounts.create("captain", PASSWORD, role="admin")
     engine.report(Event("http", "GET /?id=1' OR '1'='1", "203.0.113.5"))
     found = []
