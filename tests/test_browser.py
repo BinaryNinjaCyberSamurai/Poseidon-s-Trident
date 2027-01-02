@@ -174,11 +174,11 @@ def test_tools(page, address, engine, tmp_path):
 @pytest.mark.skipif(not AXE.exists(), reason="axe-core isn't installed")
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_everyone_can_use_it(chrome, address, engine, theme):
-    """Check every page with axe, on a desktop and on a phone."""
+    """Check every page with axe, on a desktop and on the narrowest phone."""
     engine.accounts.create("captain", PASSWORD, role="admin")
     engine.report(Event("http", "GET /?id=1' OR '1'='1", "203.0.113.5"))
     found = []
-    for size in ({"width": 1440, "height": 900}, {"width": 390, "height": 844}):
+    for size in ({"width": 1440, "height": 900}, {"width": 320, "height": 720}):
         context = chrome.new_context(viewport=size, color_scheme=theme, bypass_csp=True)
         page = context.new_page()
 

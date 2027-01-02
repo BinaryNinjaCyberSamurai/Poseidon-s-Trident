@@ -9,6 +9,8 @@
 [![CI](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Cyber-Samurai-Group/Poseidon-s-Trident/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+**[Try the online demo](https://cyber-samurai-group.github.io/Poseidon-s-Trident/)** with sample data. There is nothing to install.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/overview-dark.webp">
   <img src="assets/screenshots/overview-light.webp" alt="The overview: a chart of the last 24 hours with every event at the depth of its severity, and below it the state of Detect, Protect and Respond">
@@ -106,7 +108,7 @@ On Windows, double-click `start.bat` instead. The first start takes a few minute
 
 ### Just looking around
 
-This starts Trident with a sample day of attacks, apart from your own data:
+The [online demo](https://cyber-samurai-group.github.io/Poseidon-s-Trident/) runs in your browser. To try the real thing on your own computer, start Trident with a sample day of attacks. It stays apart from your own data:
 
 ```bash
 python3 start.py --demo

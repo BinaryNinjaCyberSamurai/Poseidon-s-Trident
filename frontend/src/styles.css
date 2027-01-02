@@ -470,6 +470,7 @@ section > h2 + :not(p) {
 
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
   min-width: 0;
 }
@@ -538,7 +539,7 @@ textarea.input {
 .switch::before {
   content: '';
   position: absolute;
-  inset: -10px -4px;
+  inset: -10px 0;
 }
 
 .switch::after {
